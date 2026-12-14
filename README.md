@@ -5,13 +5,13 @@
 <p align="center">
   <a href="../../releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-FF5A7A?style=for-the-badge&logo=android&logoColor=white"></a>
   &nbsp;
-  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-2B2350?style=for-the-badge">
+  <a href="#android"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-2B2350?style=for-the-badge"></a>
   &nbsp;
-  <img alt="iPhone and iPad: Scriptable app" src="https://img.shields.io/badge/iPhone-Scriptable%20app-2B2350?style=for-the-badge&logo=apple&logoColor=white">
+  <a href="#iphone-and-ipad"><img alt="iPhone and iPad: Scriptable app" src="https://img.shields.io/badge/iPhone-Scriptable%20app-2B2350?style=for-the-badge&logo=apple&logoColor=white"></a>
   &nbsp;
-  <img alt="Size about 70 KB" src="https://img.shields.io/badge/Size-~70%20KB-2B2350?style=for-the-badge">
+  <a href="../../releases/latest"><img alt="Size about 70 KB" src="https://img.shields.io/badge/Size-~70%20KB-2B2350?style=for-the-badge"></a>
   &nbsp;
-  <img alt="SongHop server: none" src="https://img.shields.io/badge/SongHop%20server-none-2E9E5B?style=for-the-badge">
+  <a href="#permissions"><img alt="SongHop server: none" src="https://img.shields.io/badge/SongHop%20server-none-2E9E5B?style=for-the-badge"></a>
 </p>
 
 <p align="center"><b>Share a song from your music app, pick your friend's app, and send them a link that opens right there. No account, no server, nothing to pay.</b></p>
