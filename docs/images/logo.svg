@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A2A6B"/>
+      <stop offset="1" stop-color="#1E1638"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- beamed notes -->
+  <g transform="translate(20,-40)">
+    <path d="M188,138 L340,104 L340,150 L188,184 Z" fill="#FFFFFF"/>
+    <rect x="188" y="150" width="26" height="186" fill="#FFFFFF"/>
+    <rect x="314" y="116" width="26" height="186" fill="#FFFFFF"/>
+    <ellipse cx="170" cy="334" rx="50" ry="38" transform="rotate(-22 170 334)" fill="#FFFFFF"/>
+    <ellipse cx="296" cy="300" rx="50" ry="38" transform="rotate(-22 296 300)" fill="#FFFFFF"/>
+  </g>
+  <!-- hop arc -->
+  <path d="M112,438 C180,376 320,372 380,410" fill="none" stroke="#FF5A7A" stroke-width="30" stroke-linecap="round"/>
+  <path d="M362,372 L424,424 L350,446 Z" fill="#FF5A7A" stroke="#FF5A7A" stroke-width="8" stroke-linejoin="round"/>
+</svg>

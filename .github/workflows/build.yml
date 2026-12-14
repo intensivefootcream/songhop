@@ -1,0 +1,89 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      export:
+        description: 'Also print the unsigned APK as base64 in the log (for signing elsewhere)'
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Unit tests (offline)
+        run: gradle :app:testReleaseUnitTest --tests 'app.songhop.MusicTest'
+
+      # Optional: sign with your own key. Add the repository secrets
+      # SONGHOP_KEYSTORE_BASE64 and SONGHOP_KEYSTORE_PASSWORD to enable it.
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SONGHOP_KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          mkdir -p app/keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > app/keystore/songhop.jks
+
+      - name: Build
+        env:
+          SONGHOP_KEYSTORE_PASSWORD: ${{ secrets.SONGHOP_KEYSTORE_PASSWORD }}
+        run: |
+          gradle :app:assembleRelease
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/SongHop.apk
+
+      - name: Build an unsigned copy (for signing with apksigner elsewhere)
+        run: |
+          SONGHOP_UNSIGNED=1 gradle :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk out/SongHop-unsigned.apk
+
+      - name: Show what was built
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump badging out/SongHop.apk | head -6
+          "$BT/apksigner" verify --print-certs out/SongHop.apk | head -5
+          ls -l out
+          sha256sum out/*.apk
+
+      - name: Print unsigned APK (base64)
+        if: inputs.export
+        run: base64 -w0 out/SongHop-unsigned.apk; echo
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SongHop-apk
+          path: out/*.apk
+
+  live:
+    # Converts real links against the real services, exactly like the app does.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Live conversion tests
+        env:
+          SONGHOP_LIVE: '1'
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+        run: gradle :app:testReleaseUnitTest --tests 'app.songhop.LiveTest'

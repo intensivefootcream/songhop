@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SongHop</string>
+    <string name="share_label">SongHop: convert link</string>
+    <string name="promise">Share a song from your music app. Get the link for your friend\'s app.</string>
+
+    <string name="how_title">How to use it</string>
+    <string name="how_body">1. In Spotify, Apple Music, YouTube Music, Deezer, TIDAL or SoundCloud, tap Share on a song or album.\n2. Pick SongHop.\n3. Pick your friend\'s app.\n4. The share menu opens again with the new link. Send it.</string>
+
+    <string name="paste_title">Or paste a link</string>
+    <string name="paste_hint">https://open.spotify.com/track/…</string>
+    <string name="paste">Paste and convert</string>
+    <string name="convert">Convert</string>
+
+    <string name="target_title">Send as</string>
+    <string name="target_body">Pick one app to skip the list and convert in one tap.</string>
+    <string name="ask_every_time">Ask every time</string>
+    <string name="list_title">Apps in the list</string>
+
+    <string name="links_title">Which links are exact</string>
+    <string name="links_body">Apple Music and Deezer: the exact song or album.\nSpotify: the exact song if you add a Spotify key below. Otherwise a link that opens Spotify\'s search for the song.\nYouTube Music, YouTube, TIDAL, Amazon Music, SoundCloud: a link that opens that app\'s search for the song.\nAny app (song.link page): a web page with buttons for every music app.</string>
+
+    <string name="spotify_title">Exact Spotify links (optional)</string>
+    <string name="spotify_body">Spotify only gives out exact song links through its developer API, and its developer accounts need Spotify Premium. If you have Premium: open the dashboard, create an app (any name, redirect URI http://127.0.0.1/callback, tick Web API), then paste its Client ID and Client secret here. They stay on this device and are only sent to Spotify.</string>
+    <string name="spotify_dashboard">Open Spotify developer dashboard</string>
+    <string name="client_id">Client ID</string>
+    <string name="client_secret">Client secret</string>
+    <string name="save_test">Save and test</string>
+    <string name="spotify_ok">Spotify key works. Spotify links will now be exact.</string>
+    <string name="spotify_bad">Saved, but it didn\'t work: %1$s</string>
+    <string name="spotify_cleared">Spotify key removed.</string>
+
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_body">SongHop has no account, no ads, no tracking and no server of its own. To find a song it asks the music services directly (Apple\'s iTunes Search, Deezer, YouTube, SoundCloud and Spotify\'s public pages), over HTTPS. Only the song link and its name are sent. Its only permission is internet access.</string>
+    <string name="version">Version %1$s · MIT licence</string>
+    <string name="project_page">Project page and help</string>
+
+    <string name="no_link">No music link found in what was shared.</string>
+    <string name="clipboard_empty">The clipboard is empty.</string>
+    <string name="send_as">Send this song as…</string>
+    <string name="send_x_as">Send \"%1$s\" as…</string>
+    <string name="finding_on">Finding it on %1$s…</string>
+    <string name="search_link_note">No exact match on %1$s, so this is a search link for the song.</string>
+    <string name="share_title">%1$s on %2$s</string>
+    <string name="error_title">Couldn\'t convert this link</string>
+    <string name="error_network">Couldn\'t reach the music service. Check the internet connection and try again.</string>
+    <string name="share_universal">Share a song.link page</string>
+    <string name="close">Close</string>
+</resources>

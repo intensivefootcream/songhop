@@ -1,0 +1,76 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing comes from environment variables (locally or from GitHub
+// Actions secrets). Nothing secret is stored in this repository. Without them,
+// the release build is signed with the standard debug key so it still installs.
+def ksFile = System.getenv('SONGHOP_KEYSTORE') ?: 'keystore/songhop.jks'
+def ksPass = System.getenv('SONGHOP_KEYSTORE_PASSWORD')
+def hasReleaseKey = file(ksFile).exists() && ksPass != null
+
+android {
+    namespace 'app.songhop'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.songhop'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(ksFile)
+                storePassword ksPass
+                keyAlias System.getenv('SONGHOP_KEY_ALIAS') ?: 'songhop'
+                keyPassword System.getenv('SONGHOP_KEY_PASSWORD') ?: ksPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // SONGHOP_UNSIGNED=1 builds an unsigned APK, to be signed afterwards with apksigner.
+            signingConfig hasReleaseKey ? signingConfigs.release
+                    : (System.getenv('SONGHOP_UNSIGNED') ? null : signingConfigs.debug)
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.all {
+            testLogging {
+                events 'passed', 'failed', 'skipped', 'standardOut'
+                exceptionFormat 'full'
+                showStandardStreams true
+            }
+            // Live tests call the real music services; CI runs them in their own step.
+            systemProperty 'songhop.live', System.getenv('SONGHOP_LIVE') ?: ''
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+// The app itself has no libraries: only the Android framework.
+// The tests use the real org.json on the plain JVM (Android ships its own copy).
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

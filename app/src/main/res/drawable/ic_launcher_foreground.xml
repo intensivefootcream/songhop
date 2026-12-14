@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Adaptive-icon foreground: same drawing as docs/images/logo.svg -->
+    <group android:scaleX="0.72" android:scaleY="0.72" android:pivotX="256" android:pivotY="256">
+        <group android:translateX="20" android:translateY="-40">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M188,138 L340,104 L340,150 L188,184 Z" />
+            <path android:fillColor="#FFFFFFFF" android:pathData="M188,150h26v186h-26z" />
+            <path android:fillColor="#FFFFFFFF" android:pathData="M314,116h26v186h-26z" />
+            <group android:rotation="-22" android:pivotX="170" android:pivotY="334">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M120,334a50,38 0 1,0 100,0a50,38 0 1,0 -100,0z" />
+            </group>
+            <group android:rotation="-22" android:pivotX="296" android:pivotY="300">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M246,300a50,38 0 1,0 100,0a50,38 0 1,0 -100,0z" />
+            </group>
+        </group>
+        <path android:strokeColor="#FFFF5A7A" android:strokeWidth="30" android:strokeLineCap="round" android:pathData="M112,438 C180,376 320,372 380,410" />
+        <path android:fillColor="#FFFF5A7A" android:strokeColor="#FFFF5A7A" android:strokeWidth="8" android:strokeLineJoin="round" android:pathData="M362,372 L424,424 L350,446 Z" />
+    </group>
+</vector>
