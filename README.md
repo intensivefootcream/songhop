@@ -1,3 +1,208 @@
-# SongHop
+<p align="center">
+  <img src="docs/images/banner.png" alt="SongHop: share a song from your music app, get the link for your friend's app" width="100%">
+</p>
 
-Work in progress.
+<p align="center">
+  <a href="../../releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-FF5A7A?style=for-the-badge&logo=android&logoColor=white"></a>
+  &nbsp;
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-2B2350?style=for-the-badge">
+  &nbsp;
+  <img alt="iPhone and iPad: Scriptable app" src="https://img.shields.io/badge/iPhone-Scriptable%20app-2B2350?style=for-the-badge&logo=apple&logoColor=white">
+  &nbsp;
+  <img alt="Size about 70 KB" src="https://img.shields.io/badge/Size-~70%20KB-2B2350?style=for-the-badge">
+  &nbsp;
+  <img alt="SongHop server: none" src="https://img.shields.io/badge/SongHop%20server-none-2E9E5B?style=for-the-badge">
+</p>
+
+<p align="center"><b>Share a song from your music app, pick your friend's app, and send them a link that opens right there. No account, no server, nothing to pay.</b></p>
+
+---
+
+## The problem
+
+You want to send a friend a song. You use Apple Music, they use Spotify (or the other way round). Your link opens in an app they don't have, or on a web page that asks them to sign in.
+
+- **Friends rarely share a service.** About 920 million people pay for music streaming, split across Spotify, Apple Music, Amazon, YouTube Music, Tencent and others ([MIDiA Research](https://www.midiaresearch.com/blog/music-subscriber-market-shares-q4-2025-the-chess-board-is-set)).
+- **The popular fix broke in 2026.** Most "convert this link" Shortcuts and bots used the free song.link (Odesli) API. Linktree retired it, and it now answers `PUBLIC_API_ACCESS_DEPRECATED` ([SongPort](https://songport.link/blog/song-link-api-shutdown), [bug report](https://github.com/eeegoloauq/music-bot/issues/7)).
+- **Converter apps usually need their own server or an account,** which means your listening goes through someone else's system, and the app stops when that server does.
+
+## The fix
+
+**SongHop does the lookup on your own phone.** It reads the song's name, artist and length from the link, asks your friend's service for the same recording, and opens the share menu again with the new link.
+
+```mermaid
+flowchart LR
+    A["🎵 Your music app<br/>Share → SongHop"] --> B["📱 SongHop on your phone<br/><sub>reads title, artist, length</sub>"]
+    B -->|"asks directly, over HTTPS"| C[("Apple Music · Deezer<br/>Spotify · YouTube…")]
+    C --> B
+    B --> D(["Share menu again<br/>with your friend's link"])
+```
+
+Matching uses the title, the main artist, the song length and, where Deezer knows it, the **ISRC** (the recording's ID that every service shares). Live versions, remixes and covers are kept apart from the original.
+
+## What makes it different
+
+| | Typical converter | SongHop |
+|---|---|---|
+| Account needed | Often | **Never** |
+| Your links go through | The app maker's server | **Only the music services themselves** |
+| Keeps working if the maker disappears | No, the server goes too | **Yes, there's no server** |
+| Cost | Often a subscription | **Free, MIT licence** |
+| Size | Several MB | **~70 KB APK, one script on iPhone** |
+| Permissions | Varies | **Internet only** |
+
+## Get it
+
+| Platform | How | Link | Status |
+|---|---|---|---|
+| **Android 10+** (phones, tablets, Samsung DeX) | Install the APK | [Latest release](../../releases/latest) | ✅ Working build, live-tested in CI |
+| **iPhone / iPad** | One script in the free [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) app | [`ios/SongHop.js`](ios/SongHop.js) | ✅ Converter live-tested in CI · 🟡 Scriptable screens not yet tried on a real iPhone |
+
+## Previews
+
+| Android: pick your friend's app | Android: home screen | iPhone: Scriptable |
+|---|---|---|
+| <img src="docs/images/preview-android-picker.png" width="260"> | <img src="docs/images/preview-android-home.png" width="260"> | <img src="docs/images/preview-iphone.png" width="260"> |
+| Shared from Spotify, so Spotify is left out of the list. | How to use it, a paste box and settings. | The same list as a native iOS sheet. |
+
+<sub>These are previews drawn from the app's real text and layout, not screenshots.</sub>
+
+## Which links are exact
+
+| Friend's app | What they get |
+|---|---|
+| **Apple Music** | The exact song or album |
+| **Deezer** | The exact song or album (by ISRC when known) |
+| **Spotify** | The exact song **if you add your own Spotify key** (see below). Otherwise a link that opens Spotify's search for the song. |
+| **YouTube Music, YouTube, TIDAL, Amazon Music, SoundCloud** | A link that opens that app's search for the song |
+| **Any app (song.link page)** | A web page with a button for every service |
+
+Why not exact everywhere? Those services only hand out song links through developer APIs that need a key. SongHop has no key of its own, on purpose: a shared key would mean a SongHop account with Spotify or Google that could be rate-limited or switched off for everyone.
+
+## Install
+
+### Android
+
+1. On your phone or tablet, open the [latest release](../../releases/latest) and tap **SongHop.apk**.
+2. When asked, allow your browser to **install unknown apps**, then tap **Install**.
+3. If Play Protect warns about an unknown developer, tap **More details → Install anyway**.
+4. Open SongHop once to see how it works. That's all the setup.
+
+### iPhone and iPad
+
+1. Install **[Scriptable](https://apps.apple.com/app/scriptable/id1405459188)** from the App Store (free).
+2. On the iPhone, open [`SongHop.js` (raw)](https://raw.githubusercontent.com/intensivefootcream/songhop/main/ios/SongHop.js), tap **Share → Save to Files**, and save it in **iCloud Drive → Scriptable**.
+   *Or:* copy the whole file, open Scriptable, tap **+**, paste, and rename the script to **SongHop**.
+3. In Scriptable, tap the **⋯** on the SongHop script and check that **Share Sheet Inputs** has **URLs** and **Text** on. (The file asks for this itself, so it's usually on already.)
+4. Share a song from Apple Music or Spotify, scroll the share sheet's action list and tap **Run Script → SongHop**.
+   Tip: in the share sheet, tap **Edit Actions** and add **Run Script** to your favourites so it's at the top.
+
+## Permissions
+
+| Permission | Why | Required |
+|---|---|---|
+| Internet (Android) | To look the song up at the music services | Yes |
+| Scriptable network access (iPhone) | Same | Yes |
+
+**Privacy:** no account, no analytics, no ads, no SongHop server. Only the song link and its title and artist are sent, over HTTPS, and only to: Apple's iTunes Search, Deezer's public API, YouTube and SoundCloud's oEmbed, and Spotify's embed page. Your optional Spotify key stays on your device (Android app storage or the iPhone keychain) and is only sent to Spotify.
+
+## Usage
+
+- **Share → SongHop → pick an app.** The share menu opens again with the new link.
+- **One tap:** in the app (Android) or by running the script inside Scriptable (iPhone), set **Send as** to the app your friends use most. The list is skipped from then on.
+- **Paste a link** in the app, or on iPhone run the script inside Scriptable and choose *Convert the link on the clipboard*.
+- **Songs and albums** work. Playlists, artists and podcasts can't be converted between services.
+
+### Exact Spotify links (optional)
+
+Spotify's developer dashboard needs a **Spotify Premium** account ([Spotify, Feb 2026](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide), [Neowin](https://www.neowin.net/news/spotify-now-requires-premium-accounts-for-developer-mode-api-access/)).
+
+1. Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and log in.
+2. **Create app**: any name and description, redirect URI `http://127.0.0.1/callback`, tick **Web API**, save.
+3. Open the app's **Settings**, copy the **Client ID**, then **View client secret** and copy it.
+4. Paste both into SongHop (Android: *Exact Spotify links*, iPhone: run the script in Scriptable → *Exact Spotify links*) and tap **Save and test**.
+
+## Troubleshooting
+
+<details><summary><b>SongHop isn't in the share menu (Android)</b></summary>
+
+Open the share menu, scroll to the end of the app row and tap **More** or **Edit**, then pin SongHop. Some music apps first show their own share screen: choose **More** or **Copy link → paste in SongHop** there.
+</details>
+
+<details><summary><b>"Run Script" isn't in the share sheet (iPhone)</b></summary>
+
+Open Scriptable once after installing it. Then in any share sheet, scroll the action list to the bottom, tap **Edit Actions** and turn on **Run Script**. In the script's settings (⋯), make sure **Share Sheet Inputs** includes **URLs** and **Text**.
+</details>
+
+<details><summary><b>I got a search link, not the exact song</b></summary>
+
+That's expected for Spotify without a key and for YouTube Music, YouTube, TIDAL, Amazon Music and SoundCloud. For Apple Music and Deezer it means no result was close enough (title, artist and length) to be sure, so SongHop chose a search over a wrong song.
+</details>
+
+<details><summary><b>"Couldn't reach the music service"</b></summary>
+
+Check the internet connection. If one service is down, pick **Any app (song.link page)**, which works from the original link alone.
+</details>
+
+<details><summary><b>Deezer links come out as searches</b></summary>
+
+Deezer's public API sometimes refuses requests from cloud servers and VPNs ("Access Denied"). On a normal home or mobile connection it works. Turn off a VPN and try again.
+</details>
+
+<details><summary><b>Apple Music opens the wrong country's store</b></summary>
+
+SongHop searches the store of your phone's region. A song that isn't sold in that country gets a search link instead.
+</details>
+
+## Build from source
+
+### Android
+
+Java, Android framework APIs only (no AndroidX, Kotlin or libraries). Gradle 8.14.3, Android Gradle Plugin 8.7.3, compileSdk/targetSdk 35, minSdk 29.
+
+```bash
+gradle :app:testReleaseUnitTest --tests 'app.songhop.MusicTest'   # offline tests
+SONGHOP_LIVE=1 gradle :app:testReleaseUnitTest --tests 'app.songhop.LiveTest'  # real services
+gradle :app:assembleRelease
+```
+
+Signing: put your keystore at `app/keystore/songhop.jks` and set `SONGHOP_KEYSTORE_PASSWORD` (or set the `SONGHOP_KEYSTORE_BASE64` and `SONGHOP_KEYSTORE_PASSWORD` repository secrets for CI). Without them the build uses the debug key. Keys are never committed.
+
+### iPhone script
+
+No build step. Test the same converter in Node 22:
+
+```bash
+node ios/test/node-test.js                 # offline checks
+SONGHOP_LIVE=1 node ios/test/node-test.js  # real services
+```
+
+### How the code is organised
+
+| File | What it does |
+|---|---|
+| [`app/src/main/java/app/songhop/Music.java`](app/src/main/java/app/songhop/Music.java) | The converter: recognise links, read song details, find the match, build search links |
+| [`app/src/main/java/app/songhop/Http.java`](app/src/main/java/app/songhop/Http.java) | Small HTTPS helper that follows short links |
+| [`app/src/main/java/app/songhop/ShareActivity.java`](app/src/main/java/app/songhop/ShareActivity.java) | The share flow: pick an app, convert, share again |
+| [`app/src/main/java/app/songhop/MainActivity.java`](app/src/main/java/app/songhop/MainActivity.java) | Home screen and settings, built in code |
+| [`app/src/main/java/app/songhop/Prefs.java`](app/src/main/java/app/songhop/Prefs.java) | Settings stored on the device |
+| [`ios/SongHop.js`](ios/SongHop.js) | The iPhone/iPad version: the same converter in JavaScript, plus Scriptable's menus and share sheet |
+| [`app/src/test/…`](app/src/test/java/app/songhop) · [`ios/test/node-test.js`](ios/test/node-test.js) | Offline tests and live tests against the real services |
+| [`.github/workflows/build.yml`](.github/workflows/build.yml) | Builds the APK and runs every test on each push |
+
+## Compatibility
+
+| | Status |
+|---|---|
+| Android 10 to 15 | Builds and installs on API 29+; share flow built for phones, tablets and DeX windows |
+| Samsung Galaxy Tab S11 Ultra | Main test device; **not yet tried on it at release time** |
+| iPhone / iPad with Scriptable | Converter tested in Node against live services; **Scriptable menus not yet tried on a real device** |
+| Converter, live | Checked on every push in GitHub Actions: Spotify, Apple Music, YouTube, YouTube Music, Deezer and TIDAL links |
+
+Music services change their pages and APIs. If a service stops working, the CI live tests show it, and the other services keep working.
+
+## Licence
+
+[MIT](LICENSE) © intensivefootcream
+
+<p align="center"><img src="docs/images/logo-128.png" width="64" alt="SongHop logo"></p>

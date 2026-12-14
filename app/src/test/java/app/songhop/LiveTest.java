@@ -13,6 +13,24 @@ import org.junit.Test;
  */
 public class LiveTest {
     private final Music.Options opt = new Music.Options();
+    private static Boolean deezerUp;
+
+    /** Deezer refuses some cloud servers ("Access Denied"); phones are fine. */
+    private static boolean deezerUp() {
+        if (deezerUp == null) {
+            try {
+                deezerUp = Http.get("https://api.deezer.com/track/3135556").startsWith("{");
+            } catch (Exception e) {
+                deezerUp = false;
+            }
+            if (!deezerUp) System.out.println("NOTE  Deezer API refuses this server; Deezer checks skipped");
+        }
+        return deezerUp;
+    }
+
+    private void assertDeezerExact(Music.Result r) {
+        if (deezerUp()) assertTrue(r.exact);
+    }
 
     @Before
     public void onlyWhenAsked() {
@@ -44,8 +62,7 @@ public class LiveTest {
         Music.Result apple = to(it, Music.Service.APPLE_MUSIC);
         assertTrue(apple.exact);
         assertTrue(apple.url.startsWith("https://music.apple.com/"));
-        Music.Result deezer = to(it, Music.Service.DEEZER);
-        assertTrue(deezer.exact);
+        assertDeezerExact(to(it, Music.Service.DEEZER));
         to(it, Music.Service.YOUTUBE_MUSIC);
         to(it, Music.Service.TIDAL);
         to(it, Music.Service.UNIVERSAL);
@@ -63,7 +80,7 @@ public class LiveTest {
         assertEquals("Queen", it.artist);
         Music.Result sp = to(it, Music.Service.SPOTIFY);
         assertTrue(sp.url.startsWith("https://open.spotify.com/"));
-        assertTrue(to(it, Music.Service.DEEZER).exact);
+        assertDeezerExact(to(it, Music.Service.DEEZER));
     }
 
     @Test
@@ -79,11 +96,12 @@ public class LiveTest {
         Music.Item it = read("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
         assertTrue(it.title.toLowerCase().contains("never gonna give you up"));
         assertTrue(to(it, Music.Service.APPLE_MUSIC).exact);
-        assertTrue(to(it, Music.Service.DEEZER).exact);
+        assertDeezerExact(to(it, Music.Service.DEEZER));
     }
 
     @Test
     public void deezerTrack() throws Exception {
+        assumeTrue(deezerUp());
         Music.Item seed = new Music.Item();
         seed.title = "Blinding Lights";
         seed.artist = "The Weeknd";
