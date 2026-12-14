@@ -2,39 +2,75 @@
 <resources>
     <string name="app_name">SongHop</string>
     <string name="share_label">SongHop: convert link</string>
-    <string name="promise">Share a song from your music app. Get the link for your friend\'s app.</string>
+    <string name="promise">Send a song to a friend who uses a different music app.</string>
 
-    <string name="how_title">How to use it</string>
-    <string name="how_body">1. In Spotify, Apple Music, YouTube Music, Deezer, TIDAL or SoundCloud, tap Share on a song or album.\n2. Pick SongHop.\n3. Pick your friend\'s app.\n4. The share menu opens again with the new link. Send it.</string>
+    <!-- How it works -->
+    <string name="how_title">How it works</string>
+    <string name="step1">Tap Share on a song</string>
+    <string name="step2">Pick SongHop, then your friend\'s app</string>
+    <string name="step3">Send the new link</string>
+    <string name="tip_share">Nothing to copy or paste. Start from the Share button in Spotify, Apple Music, YouTube Music, Deezer, TIDAL or SoundCloud.</string>
 
-    <string name="paste_title">Or paste a link</string>
-    <string name="paste_hint">https://open.spotify.com/track/…</string>
-    <string name="paste">Paste and convert</string>
-    <string name="convert">Convert</string>
+    <!-- What your friend gets -->
+    <string name="get_title">What your friend gets</string>
+    <string name="get_exact">The exact song</string>
+    <string name="get_exact_apps">Apple Music · Deezer · Spotify (with the optional key below)</string>
+    <string name="get_search">A search for the song</string>
+    <string name="get_search_apps">Spotify (without key) · YouTube Music · YouTube · TIDAL · Amazon Music · SoundCloud</string>
+    <string name="get_any">A page with every app</string>
+    <string name="get_any_apps">Any app (song.link page)</string>
 
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
     <string name="target_title">Send as</string>
-    <string name="target_body">Pick one app to skip the list and convert in one tap.</string>
+    <string name="target_body">Pick your friends\' usual app to skip the list.</string>
     <string name="ask_every_time">Ask every time</string>
-    <string name="list_title">Apps in the list</string>
+    <string name="list_title">Apps shown in the list</string>
 
-    <string name="links_title">Which links are exact</string>
-    <string name="links_body">Apple Music and Deezer: the exact song or album.\nSpotify: the exact song if you add a Spotify key below. Otherwise a link that opens Spotify\'s search for the song.\nYouTube Music, YouTube, TIDAL, Amazon Music, SoundCloud: a link that opens that app\'s search for the song.\nAny app (song.link page): a web page with buttons for every music app.</string>
-
-    <string name="spotify_title">Exact Spotify links (optional)</string>
-    <string name="spotify_body">Spotify only gives out exact song links through its developer API, and its developer accounts need Spotify Premium. If you have Premium: open the dashboard, create an app (any name, redirect URI http://127.0.0.1/callback, tick Web API), then paste its Client ID and Client secret here. They stay on this device and are only sent to Spotify.</string>
-    <string name="spotify_dashboard">Open Spotify developer dashboard</string>
+    <!-- Optional Spotify key -->
+    <string name="spotify_title">Optional: exact Spotify links</string>
+    <string name="badge_on">On</string>
+    <string name="badge_off">Off</string>
+    <string name="sp_without_title">Without a key</string>
+    <string name="sp_without_body">Your friend gets a Spotify search for the song. One extra tap.</string>
+    <string name="sp_with_title">With a key</string>
+    <string name="sp_with_body">Your friend gets the exact song.</string>
+    <string name="sp_needs">Needs Spotify Premium · about 5 minutes · only once</string>
+    <string name="sp_step1">Open the Spotify developer dashboard and log in</string>
+    <string name="sp_open_dashboard">Open dashboard ↗</string>
+    <string name="sp_step2">Tap Create app and fill in</string>
+    <string name="sp_app_name">App name</string>
+    <string name="sp_app_description">App description</string>
+    <string name="sp_description_value">Converts music links</string>
+    <string name="sp_redirect">Redirect URI (tap Add after pasting)</string>
+    <string name="sp_api">Which API/SDKs are you planning to use?</string>
+    <string name="sp_step2_end">Tick the terms box and tap Save.</string>
+    <string name="sp_step3">In your new app, open Settings. Copy the Client ID, then tap View client secret and copy that too.</string>
+    <string name="sp_step4">Paste both here</string>
     <string name="client_id">Client ID</string>
     <string name="client_secret">Client secret</string>
     <string name="save_test">Save and test</string>
+    <string name="sp_privacy">Stays on this phone. Only sent to Spotify. Clear both fields and save to remove it.</string>
     <string name="spotify_ok">Spotify key works. Spotify links will now be exact.</string>
     <string name="spotify_bad">Saved, but it didn\'t work: %1$s</string>
     <string name="spotify_cleared">Spotify key removed.</string>
 
-    <string name="privacy_title">Privacy</string>
-    <string name="privacy_body">SongHop has no account, no ads, no tracking and no server of its own. To find a song it asks the music services directly (Apple\'s iTunes Search, Deezer, YouTube, SoundCloud and Spotify\'s public pages), over HTTPS. Only the song link and its name are sent. Its only permission is internet access.</string>
+    <!-- Paste -->
+    <string name="paste_title">Paste a link instead</string>
+    <string name="paste_note">Only if you can\'t share from the music app.</string>
+    <string name="paste_hint">https://open.spotify.com/track/…</string>
+    <string name="paste">Paste and convert</string>
+    <string name="paste_short">Paste</string>
+    <string name="convert">Convert</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+
+    <!-- Footer -->
+    <string name="privacy_short">No account, no tracking, no SongHop server. Songs are looked up directly at the music services.</string>
     <string name="version">Version %1$s · MIT licence</string>
     <string name="project_page">Project page and help</string>
 
+    <!-- Share flow -->
     <string name="no_link">No music link found in what was shared.</string>
     <string name="clipboard_empty">The clipboard is empty.</string>
     <string name="send_as">Send this song as…</string>

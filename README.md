@@ -60,10 +60,10 @@ Matching uses the title, the main artist, the song length and, where Deezer know
 
 ## Previews
 
-| Android: pick your friend's app | Android: home screen | iPhone: Scriptable |
-|---|---|---|
-| <img src="docs/images/preview-android-picker.png" width="260"> | <img src="docs/images/preview-android-home.png" width="260"> | <img src="docs/images/preview-iphone.png" width="260"> |
-| Shared from Spotify, so Spotify is left out of the list. | How to use it, a paste box and settings. | The same list as a native iOS sheet. |
+| Android: pick your friend's app | Android: home screen | Android: optional Spotify key | iPhone: Scriptable |
+|---|---|---|---|
+| <img src="docs/images/preview-android-picker.png" width="200"> | <img src="docs/images/preview-android-home.png" width="200"> | <img src="docs/images/preview-android-spotify.png" width="200"> | <img src="docs/images/preview-iphone.png" width="200"> |
+| Shared from Spotify, so Spotify is left out of the list. | The 3 steps, what your friend gets, settings. | 4 steps with Copy and Paste buttons. | The same list as a native iOS sheet. |
 
 <sub>These are previews drawn from the app's real text and layout, not screenshots.</sub>
 
@@ -108,19 +108,33 @@ Why not exact everywhere? Those services only hand out song links through develo
 
 ## Usage
 
-- **Share → SongHop → pick an app.** The share menu opens again with the new link.
+- **Share → SongHop → pick an app.** The share menu opens again with the new link. You never need to copy or paste the link yourself.
 - **One tap:** in the app (Android) or by running the script inside Scriptable (iPhone), set **Send as** to the app your friends use most. The list is skipped from then on.
-- **Paste a link** in the app, or on iPhone run the script inside Scriptable and choose *Convert the link on the clipboard*.
+- **Paste a link** only if a music app has no Share button: on Android open *Paste a link instead*, on iPhone run the script in Scriptable and choose *Convert the link on the clipboard*.
 - **Songs and albums** work. Playlists, artists and podcasts can't be converted between services.
 
-### Exact Spotify links (optional)
+### Optional: exact Spotify links
 
-Spotify's developer dashboard needs a **Spotify Premium** account ([Spotify, Feb 2026](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide), [Neowin](https://www.neowin.net/news/spotify-now-requires-premium-accounts-for-developer-mode-api-access/)).
+| | Your friend gets |
+|---|---|
+| **Without a key** (default) | A Spotify search for the song. One extra tap. |
+| **With your own key** | The exact song. |
 
-1. Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and log in.
-2. **Create app**: any name and description, redirect URI `http://127.0.0.1/callback`, tick **Web API**, save.
-3. Open the app's **Settings**, copy the **Client ID**, then **View client secret** and copy it.
-4. Paste both into SongHop (Android: *Exact Spotify links*, iPhone: run the script in Scriptable → *Exact Spotify links*) and tap **Save and test**.
+Needs **Spotify Premium** · about 5 minutes · only once ([why](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)). The app walks you through it with copy buttons: Android, open **Optional: exact Spotify links**; iPhone, run SongHop inside Scriptable.
+
+1. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and log in.
+2. Tap **Create app** and fill in:
+
+   | Field | Paste this |
+   |---|---|
+   | App name | `SongHop` |
+   | App description | `Converts music links` |
+   | Redirect URI (then tap **Add**) | `https://github.com/intensivefootcream/songhop` |
+   | Which API/SDKs? | ☑ **Web API** |
+
+   Tick the terms box and tap **Save**. SongHop never uses the redirect URI, but Spotify requires one, and it must start with `https://`.
+3. In your new app, open **Settings**. Copy the **Client ID**, then tap **View client secret** and copy it too.
+4. Paste both into SongHop and tap **Save and test**.
 
 ## Troubleshooting
 

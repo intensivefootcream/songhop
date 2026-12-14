@@ -9,7 +9,7 @@
 // services directly (iTunes Search, Deezer, YouTube, SoundCloud, Spotify pages).
 // The converter below is the same as in the Android app (Music.java).
 
-const VERSION = "1.0";
+const VERSION = "1.1";
 
 const SERVICES = [
   { id: "spotify", label: "Spotify" },
@@ -588,10 +588,10 @@ async function message(title, text, buttons) {
 async function settings() {
   const a = new Alert();
   a.title = "SongHop " + VERSION;
-  a.message = "Share a song from any music app, then pick Run Script → SongHop.\n\nWhat would you like to do?";
+  a.message = "How to use it:\n🎵 Tap Share on a song\n🔁 Run Script → SongHop → your friend's app\n💬 Send the new link\n\nNothing to copy or paste: start from the Share button in your music app.";
   a.addAction("Convert the link on the clipboard");
   a.addAction("Always send as… (" + (LABEL[kget(KEY.target)] || "ask every time") + ")");
-  a.addAction("Exact Spotify links (own key)");
+  a.addAction("Optional: exact Spotify links");
   a.addCancelAction("Close");
   const i = await a.presentSheet();
   if (i === 0) return run(Pasteboard.pasteString() || "");
@@ -606,25 +606,67 @@ async function settings() {
     else if (j > 0) kset(KEY.target, SERVICES[j - 1].id);
     return;
   }
-  if (i === 2) {
-    const c = new Alert();
-    c.title = "Exact Spotify links";
-    c.message = "Needs Spotify Premium. At developer.spotify.com/dashboard create an app (any name, redirect URI http://127.0.0.1/callback, Web API ticked), then paste its Client ID and secret. They stay in this device's keychain and are only sent to Spotify. Leave both empty to remove.";
-    c.addTextField("Client ID", kget(KEY.spId));
-    c.addSecureTextField("Client secret", kget(KEY.spSecret));
-    c.addAction("Save and test");
-    c.addCancelAction("Cancel");
-    if ((await c.presentAlert()) < 0) return;
-    const id = c.textFieldValue(0).trim(), secret = c.textFieldValue(1).trim();
-    kset(KEY.spId, id);
-    kset(KEY.spSecret, secret);
-    if (!id && !secret) return message("Spotify key removed", "");
-    try {
-      await spotifyToken(scriptableHttp, id, secret);
-      await message("Spotify key works", "Spotify links will now be exact.");
-    } catch (e) {
-      await message("Saved, but it didn't work", e.message);
-    }
+  if (i === 2) return spotifySetup();
+}
+
+const SPOTIFY_REDIRECT = "https://github.com/intensivefootcream/songhop";
+
+// Optional: the user's own Spotify key, explained step by step.
+async function spotifySetup() {
+  for (;;) {
+    const on = !!kget(KEY.spId);
+    const a = new Alert();
+    a.title = "Optional: exact Spotify links · " + (on ? "On ✅" : "Off");
+    a.message = "Without a key: your friend gets a Spotify search for the song (one extra tap).\n" +
+      "With a key: the exact song.\n\nNeeds Spotify Premium · about 5 minutes · only once.";
+    a.addAction("1. Open the Spotify dashboard ↗");
+    a.addAction("2. Copy the app details");
+    a.addAction("3. Paste Client ID and secret");
+    if (on) a.addDestructiveAction("Remove my key");
+    a.addCancelAction("Close");
+    const i = await a.presentSheet();
+    if (i === 0) { Safari.open("https://developer.spotify.com/dashboard"); return; }
+    if (i === 1) await spotifyDetails();
+    else if (i === 2) await spotifyPaste();
+    else if (i === 3 && on) { kset(KEY.spId, ""); kset(KEY.spSecret, ""); await message("Spotify key removed", ""); }
+    else return;
+  }
+}
+
+async function spotifyDetails() {
+  const fields = [["App name", "SongHop"], ["App description", "Converts music links"], ["Redirect URI", SPOTIFY_REDIRECT]];
+  for (;;) {
+    const a = new Alert();
+    a.title = "Tap Create app and fill in";
+    a.message = fields.map(([k, v]) => `${k}: ${v}`).join("\n") +
+      "\n\nAfter pasting the Redirect URI, tap Add. Tick Web API and the terms box, then Save." +
+      "\n\nThen open Settings in your new app and copy the Client ID and the client secret.";
+    fields.forEach(([k]) => a.addAction("Copy " + k.toLowerCase()));
+    a.addCancelAction("Done");
+    const i = await a.presentSheet();
+    if (i < 0) return;
+    Pasteboard.copyString(fields[i][1]);
+  }
+}
+
+async function spotifyPaste() {
+  const c = new Alert();
+  c.title = "Paste Client ID and secret";
+  c.message = "Stays in this device's keychain. Only sent to Spotify.";
+  c.addTextField("Client ID", kget(KEY.spId));
+  c.addSecureTextField("Client secret", kget(KEY.spSecret));
+  c.addAction("Save and test");
+  c.addCancelAction("Cancel");
+  if ((await c.presentAlert()) < 0) return;
+  const id = c.textFieldValue(0).trim(), secret = c.textFieldValue(1).trim();
+  kset(KEY.spId, id);
+  kset(KEY.spSecret, secret);
+  if (!id && !secret) return message("Spotify key removed", "");
+  try {
+    await spotifyToken(scriptableHttp, id, secret);
+    await message("Spotify key works ✅", "Spotify links will now be exact.");
+  } catch (e) {
+    await message("Saved, but it didn't work", e.message);
   }
 }
 
