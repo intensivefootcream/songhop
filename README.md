@@ -7,7 +7,7 @@
   &nbsp;
   <a href="#android"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-2B2350?style=for-the-badge"></a>
   &nbsp;
-  <a href="#iphone-and-ipad"><img alt="iPhone and iPad: Scriptable app" src="https://img.shields.io/badge/iPhone-Scriptable%20app-2B2350?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="#iphone-and-ipad"><img alt="iPhone and iPad: Shortcuts + web" src="https://img.shields.io/badge/iPhone-Shortcut%20%2B%20web-2B2350?style=for-the-badge&logo=apple&logoColor=white"></a>
   &nbsp;
   <a href="../../releases/latest"><img alt="Size about 70 KB" src="https://img.shields.io/badge/Size-~70%20KB-2B2350?style=for-the-badge"></a>
   &nbsp;
@@ -48,7 +48,7 @@ Matching uses the title, the main artist, the song length and, where Deezer know
 | Your links go through | The app maker's server | **Only the music services themselves** |
 | Keeps working if the maker disappears | No, the server goes too | **Yes, there's no server** |
 | Cost | Often a subscription | **Free, MIT licence** |
-| Size | Several MB | **~70 KB APK, one script on iPhone** |
+| Size | Several MB | **~75 KB APK; on iPhone a 1-action Shortcut** |
 | Permissions | Varies | **Internet only** |
 
 ## Get it
@@ -56,16 +56,17 @@ Matching uses the title, the main artist, the song length and, where Deezer know
 | Platform | How | Link | Status |
 |---|---|---|---|
 | **Android 10+** (phones, tablets, Samsung DeX) | Install the APK | [Latest release](../../releases/latest) | ✅ Working build, live-tested in CI |
-| **iPhone / iPad** | One script in the free [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) app | [`ios/SongHop.js`](ios/SongHop.js) | ✅ Converter live-tested in CI · 🟡 Scriptable screens not yet tried on a real iPhone |
+| **iPhone / iPad** | A 1-action Shortcut that opens the SongHop page | [Set up (1 minute)](#iphone-and-ipad) | ✅ Page tested in a browser at phone and tablet sizes · 🟡 Shortcut not yet tried on a real iPhone |
+| **Any browser** (computer, any phone) | Open the page and paste a link | [https://intensivefootcream.github.io/songhop/](https://intensivefootcream.github.io/songhop/) | ✅ Same page |
 
 ## Previews
 
-| Android: pick your friend's app | Android: home screen | Android: optional Spotify key | iPhone: Scriptable |
-|---|---|---|---|
-| <img src="docs/images/preview-android-picker.png" width="200"> | <img src="docs/images/preview-android-home.png" width="200"> | <img src="docs/images/preview-android-spotify.png" width="200"> | <img src="docs/images/preview-iphone.png" width="200"> |
-| Shared from Spotify, so Spotify is left out of the list. | The 3 steps, what your friend gets, settings. | 4 steps with Copy and Paste buttons. | The same list as a native iOS sheet. |
+| Android: pick your friend's app | Android: home screen | Android: optional Spotify key | iPhone/web: pick an app | iPhone/web: share it |
+|---|---|---|---|---|
+| <img src="docs/images/preview-android-picker.png" width="170"> | <img src="docs/images/preview-android-home.png" width="170"> | <img src="docs/images/preview-android-spotify.png" width="170"> | <img src="docs/images/preview-web-choose.png" width="170"> | <img src="docs/images/preview-web-done.png" width="170"> |
+| Shared from Spotify, so Spotify is left out of the list. | The 3 steps, what your friend gets, settings. | 4 steps with Copy and Paste buttons. | Real screenshot of the page. | ✅ exact or 🔍 search, then Share. |
 
-<sub>These are previews drawn from the app's real text and layout, not screenshots.</sub>
+<sub>Android images are previews drawn from the app's real text and layout. The web images are real screenshots (test data).</sub>
 
 ## Which links are exact
 
@@ -90,27 +91,33 @@ Why not exact everywhere? Those services only hand out song links through develo
 
 ### iPhone and iPad
 
-1. Install **[Scriptable](https://apps.apple.com/app/scriptable/id1405459188)** from the App Store (free).
-2. On the iPhone, open [`SongHop.js` (raw)](https://raw.githubusercontent.com/intensivefootcream/songhop/main/ios/SongHop.js), tap **Share → Save to Files**, and save it in **iCloud Drive → Scriptable**.
-   *Or:* copy the whole file, open Scriptable, tap **+**, paste, and rename the script to **SongHop**.
-3. In Scriptable, tap the **⋯** on the SongHop script and check that **Share Sheet Inputs** has **URLs** and **Text** on. (The file asks for this itself, so it's usually on already.)
-4. Share a song from Apple Music or Spotify, scroll the share sheet's action list and tap **Run Script → SongHop**.
-   Tip: in the share sheet, tap **Edit Actions** and add **Run Script** to your favourites so it's at the top.
+<img src="docs/images/iphone-setup.png" alt="iPhone setup in 3 steps" width="100%">
+
+1. Open **Shortcuts** → **＋** → name it **SongHop**.
+2. Add the action **Open URLs**. Paste this link, then tap **Shortcut Input** right after it:
+   ```
+   https://intensivefootcream.github.io/songhop/#
+   ```
+3. Tap **ⓘ** → turn on **Show in Share Sheet** → **Done**.
+
+Now share a song from Apple Music or Spotify → **SongHop**. The SongHop page opens: tap your friend's app, then **Share**.
+
+<sub>The picture is an illustration of the Shortcuts app, not a screenshot.</sub>
 
 ## Permissions
 
 | Permission | Why | Required |
 |---|---|---|
 | Internet (Android) | To look the song up at the music services | Yes |
-| Scriptable network access (iPhone) | Same | Yes |
+| Internet (iPhone page) | Same, from Safari | Yes |
 
-**Privacy:** no account, no analytics, no ads, no SongHop server. Only the song link and its title and artist are sent, over HTTPS, and only to: Apple's iTunes Search, Deezer's public API, YouTube and SoundCloud's oEmbed, and Spotify's embed page. Your optional Spotify key stays on your device (Android app storage or the iPhone keychain) and is only sent to Spotify.
+**Privacy:** no account, no analytics, no ads, no SongHop server. Only the song link and its title and artist are sent, over HTTPS, and only to: Apple's iTunes Search, Deezer's public API, YouTube and SoundCloud's oEmbed, and Spotify's embed page. Your optional Spotify key stays on your device (Android app storage, or the browser's storage for the page) and is only sent to Spotify. On iPhone the page can only get a Spotify song's title, so it shows a few matches with cover art and you tap the right one (or add a Spotify key to skip that).
 
 ## Usage
 
 - **Share → SongHop → pick an app.** The share menu opens again with the new link. You never need to copy or paste the link yourself.
-- **One tap:** in the app (Android) or by running the script inside Scriptable (iPhone), set **Send as** to the app your friends use most. The list is skipped from then on.
-- **Paste a link** only if a music app has no Share button: on Android open *Paste a link instead*, on iPhone run the script in Scriptable and choose *Convert the link on the clipboard*.
+- **One tap (Android):** set **Send as** to the app your friends use most. The list is skipped from then on. On iPhone, the app you used last is at the top.
+- **Paste a link** only if a music app has no Share button: on Android open *Paste a link instead*, on iPhone open the [SongHop page](https://intensivefootcream.github.io/songhop/) and tap **Paste**.
 - **Songs and albums** work. Playlists, artists and podcasts can't be converted between services.
 
 ### Optional: exact Spotify links
@@ -120,7 +127,7 @@ Why not exact everywhere? Those services only hand out song links through develo
 | **Without a key** (default) | A Spotify search for the song. One extra tap. |
 | **With your own key** | The exact song. |
 
-Needs **Spotify Premium** · about 5 minutes · only once ([why](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)). The app walks you through it with copy buttons: Android, open **Optional: exact Spotify links**; iPhone, run SongHop inside Scriptable.
+Needs **Spotify Premium** · about 5 minutes · only once ([why](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)). The app walks you through it with copy buttons: open **Optional: exact Spotify links** in the Android app or on the SongHop page.
 
 1. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and log in.
 2. Tap **Create app** and fill in:
@@ -143,9 +150,14 @@ Needs **Spotify Premium** · about 5 minutes · only once ([why](https://develop
 Open the share menu, scroll to the end of the app row and tap **More** or **Edit**, then pin SongHop. Some music apps first show their own share screen: choose **More** or **Copy link → paste in SongHop** there.
 </details>
 
-<details><summary><b>"Run Script" isn't in the share sheet (iPhone)</b></summary>
+<details><summary><b>SongHop isn't in the share sheet (iPhone)</b></summary>
 
-Open Scriptable once after installing it. Then in any share sheet, scroll the action list to the bottom, tap **Edit Actions** and turn on **Run Script**. In the script's settings (⋯), make sure **Share Sheet Inputs** includes **URLs** and **Text**.
+In the Shortcut, tap **ⓘ** and check **Show in Share Sheet** is on. In the share sheet, scroll the actions to the bottom, tap **Edit Actions** and add **SongHop** to Favorites so it's near the top.
+</details>
+
+<details><summary><b>The page says it couldn't read the link (iPhone)</b></summary>
+
+Short links (like `spotify.link/…`) and TIDAL or Amazon links can't be read inside a browser. Type the song name in the box that appears, or open the song in its app and share again.
 </details>
 
 <details><summary><b>I got a search link, not the exact song</b></summary>
@@ -182,13 +194,13 @@ gradle :app:assembleRelease
 
 Signing: put your keystore at `app/keystore/songhop.jks` and set `SONGHOP_KEYSTORE_PASSWORD` (or set the `SONGHOP_KEYSTORE_BASE64` and `SONGHOP_KEYSTORE_PASSWORD` repository secrets for CI). Without them the build uses the debug key. Keys are never committed.
 
-### iPhone script
+### Web page (iPhone, iPad, any browser)
 
-No build step. Test the same converter in Node 22:
+No build step: `web/` is published to GitHub Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Test the converter in Node 22:
 
 ```bash
-node ios/test/node-test.js                 # offline checks
-SONGHOP_LIVE=1 node ios/test/node-test.js  # real services
+node web/test/node-test.js                 # offline checks
+SONGHOP_LIVE=1 node web/test/node-test.js  # real services
 ```
 
 ### How the code is organised
@@ -200,8 +212,8 @@ SONGHOP_LIVE=1 node ios/test/node-test.js  # real services
 | [`app/src/main/java/app/songhop/ShareActivity.java`](app/src/main/java/app/songhop/ShareActivity.java) | The share flow: pick an app, convert, share again |
 | [`app/src/main/java/app/songhop/MainActivity.java`](app/src/main/java/app/songhop/MainActivity.java) | Home screen and settings, built in code |
 | [`app/src/main/java/app/songhop/Prefs.java`](app/src/main/java/app/songhop/Prefs.java) | Settings stored on the device |
-| [`ios/SongHop.js`](ios/SongHop.js) | The iPhone/iPad version: the same converter in JavaScript, plus Scriptable's menus and share sheet |
-| [`app/src/test/…`](app/src/test/java/app/songhop) · [`ios/test/node-test.js`](ios/test/node-test.js) | Offline tests and live tests against the real services |
+| [`web/index.html`](web/index.html) · [`web/core.js`](web/core.js) | The page for iPhone, iPad and browsers: the same converter in JavaScript, plus the screens |
+| [`app/src/test/…`](app/src/test/java/app/songhop) · [`web/test/node-test.js`](web/test/node-test.js) | Offline tests and live tests against the real services |
 | [`.github/workflows/build.yml`](.github/workflows/build.yml) | Builds the APK and runs every test on each push |
 
 ## Compatibility
@@ -210,7 +222,7 @@ SONGHOP_LIVE=1 node ios/test/node-test.js  # real services
 |---|---|
 | Android 10 to 15 | Builds and installs on API 29+; share flow built for phones, tablets and DeX windows |
 | Samsung Galaxy Tab S11 Ultra | Main test device; **not yet tried on it at release time** |
-| iPhone / iPad with Scriptable | Converter tested in Node against live services; **Scriptable menus not yet tried on a real device** |
+| iPhone / iPad | Page tested in headless Chrome at phone and tablet sizes with test data; converter tested in Node against live services; **not yet tried in Safari on a real iPhone** |
 | Converter, live | Checked on every push in GitHub Actions: Spotify, Apple Music, YouTube, YouTube Music, Deezer and TIDAL links |
 
 Music services change their pages and APIs. If a service stops working, the CI live tests show it, and the other services keep working.

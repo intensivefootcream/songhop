@@ -29,8 +29,8 @@ jobs:
       - name: Unit tests (offline)
         run: gradle :app:testReleaseUnitTest --tests 'app.songhop.MusicTest'
 
-      - name: iPhone script checks (offline)
-        run: node ios/test/node-test.js
+      - name: Web converter checks (offline)
+        run: node web/test/node-test.js
 
       # Optional: sign with your own key. Add the repository secrets
       # SONGHOP_KEYSTORE_BASE64 and SONGHOP_KEYSTORE_PASSWORD to enable it.
@@ -93,8 +93,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Live conversion tests for the iPhone script
+      - name: Live conversion tests for the web converter
         if: always()
         env:
           SONGHOP_LIVE: '1'
-        run: node ios/test/node-test.js
+        run: node web/test/node-test.js

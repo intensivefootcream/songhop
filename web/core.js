@@ -1,15 +1,10 @@
-// Variables used by Scriptable.
-// These must be at the very top of the file. Do not edit.
-// icon-color: pink; icon-glyph: music; share-sheet-inputs: url, plain-text;
-// SongHop for iPhone and iPad: runs in the free Scriptable app.
-// Share a song or album link → pick your friend's music app → share the new link.
+// SongHop converter, shared by the web app (index.html) and the Node tests.
 // https://github.com/intensivefootcream/songhop · MIT licence
 //
-// No account, no tracking, no SongHop server: the script asks the music
-// services directly (iTunes Search, Deezer, YouTube, SoundCloud, Spotify pages).
-// The converter below is the same as in the Android app (Music.java).
+// No account, no tracking, no SongHop server: it asks the music services
+// directly (iTunes Search, Deezer, YouTube, SoundCloud, Spotify).
+// Same rules as the Android app (Music.java).
 
-const VERSION = "1.1";
 
 const SERVICES = [
   { id: "spotify", label: "Spotify" },
@@ -50,7 +45,7 @@ const P = {
 };
 
 function newItem(url) {
-  return { source: null, sourceId: null, sourceUrl: url, album: false, title: "", artist: "", albumName: "", durationSec: 0, isrc: null, upc: null, country: null };
+  return { source: null, sourceId: null, sourceUrl: url, album: false, title: "", artist: "", albumName: "", durationSec: 0, isrc: null, upc: null, country: null, artwork: "" };
 }
 
 function identify(url) {
@@ -120,7 +115,7 @@ function identify(url) {
 
 // ------------------------------------------------------------- step 1: read
 
-async function read(http, shared) {
+async function read(http, shared, opt) {
   const url = findUrl(shared);
   if (!url) throw new NotMusic("No link found in what was shared.");
   let it = identify(url);
@@ -141,7 +136,7 @@ async function read(http, shared) {
   if (!it.sourceId) throw new NotMusic("Only songs and albums can be converted, not playlists, artists or podcasts.");
   switch (it.source) {
     case "apple": await readApple(http, it); break;
-    case "spotify": await readSpotify(http, it); break;
+    case "spotify": await readSpotify(http, it, opt || {}); break;
     case "deezer": await readDeezer(http, it); break;
     case "youtube": case "ytmusic": await readYouTube(http, it); break;
     case "soundcloud": await readSoundCloud(http, it); break;
@@ -180,6 +175,7 @@ async function readApple(http, it) {
   if (!r) throw new Error(`Apple Music didn't find this item in store ${cc.toUpperCase()}.`);
   it.artist = r.artistName || "";
   it.albumName = r.collectionName || "";
+  it.artwork = (r.artworkUrl100 || "").replace("100x100", "300x300");
   if (it.album) it.title = it.albumName;
   else { it.title = r.trackName || ""; it.durationSec = Math.floor((r.trackTimeMillis || 0) / 1000); }
 }
@@ -189,6 +185,7 @@ async function readDeezer(http, it) {
   if (j.error) throw new Error("Deezer didn't find this item.");
   it.title = j.title || "";
   it.artist = (j.artist && j.artist.name) || "";
+  it.artwork = j.cover_medium || (j.album && j.album.cover_medium) || "";
   if (it.album) { it.albumName = it.title; it.upc = j.upc || null; }
   else {
     it.albumName = (j.album && j.album.title) || "";
@@ -199,32 +196,73 @@ async function readDeezer(http, it) {
 
 // Spotify's normal page is an empty web-player shell for scripts, but its
 // embed page (the one used for website players) carries the song details.
-async function readSpotify(http, it) {
+async function readSpotify(http, it, opt) {
   const kind = it.album ? "album" : "track";
-  const html = await getText(http, `https://open.spotify.com/embed/${kind}/${it.sourceId}`);
+  // 1. With the user's own Spotify key: exact details from Spotify's API.
+  if (opt.spotifyClientId && opt.spotifyClientSecret) {
+    try {
+      const token = await spotifyToken(http, opt.spotifyClientId.trim(), opt.spotifyClientSecret.trim());
+      const j = await getJSON(http, `https://api.spotify.com/v1/${kind}s/${it.sourceId}`, { Authorization: "Bearer " + token });
+      if (j.name) {
+        it.title = j.name;
+        it.artist = (j.artists && j.artists[0] && j.artists[0].name) || "";
+        const imgs = (it.album ? j.images : j.album && j.album.images) || [];
+        it.artwork = (imgs[1] || imgs[0] || {}).url || "";
+        if (it.album) { it.albumName = it.title; it.upc = (j.external_ids || {}).upc || null; }
+        else { it.durationSec = Math.floor((j.duration_ms || 0) / 1000); it.isrc = (j.external_ids || {}).isrc || null; }
+        return;
+      }
+    } catch (e) { /* fall through */ }
+  }
+  // 2. Spotify's embed page has title, artist and length. Apps can read it; browsers can't (CORS).
+  let html = "";
+  try { html = await getText(http, `https://open.spotify.com/embed/${kind}/${it.sourceId}`); } catch (e) { html = ""; }
   let title = "", artist = "";
-  const esc = it.sourceId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const name = html.match(new RegExp(`"name":"((?:[^"\\\\]|\\\\.)*)","uri":"spotify:${kind}:${esc}`));
-  if (name) title = jsonString(name[1]);
-  const a = html.match(/"artists":\[\{"name":"((?:[^"\\]|\\.)*)"/);
-  if (a) artist = jsonString(a[1]);
-  const pageTitle = tag(html, "title").replace(/\s*\|\s*Spotify\s*$/, "");
-  const dash = pageTitle.lastIndexOf(" - ");
-  if (dash > 0) {
-    if (!title) title = pageTitle.slice(0, dash).trim();
-    if (!artist) artist = pageTitle.slice(dash + 3).trim();
+  if (html) {
+    const esc = it.sourceId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const name = html.match(new RegExp(`"name":"((?:[^"\\\\]|\\\\.)*)","uri":"spotify:${kind}:${esc}`));
+    if (name) title = jsonString(name[1]);
+    const a = html.match(/"artists":\[\{"name":"((?:[^"\\]|\\.)*)"/);
+    if (a) artist = jsonString(a[1]);
+    const pageTitle = tag(html, "title").replace(/\s*\|\s*Spotify\s*$/, "");
+    const dash = pageTitle.lastIndexOf(" - ");
+    if (dash > 0) {
+      if (!title) title = pageTitle.slice(0, dash).trim();
+      if (!artist) artist = pageTitle.slice(dash + 3).trim();
+    }
+    const d = html.match(/"duration":(\d+)/);
+    if (d && !it.album) it.durationSec = Math.floor(parseInt(d[1], 10) / 1000);
   }
-  if (!title) {
+  // 3. oEmbed works everywhere but only gives the title and cover; the page then asks "which one?".
+  try {
     const o = await getJSON(http, "https://open.spotify.com/oembed?url=" + encodeURIComponent(it.sourceUrl));
-    title = o.title || "";
-  }
+    if (!title) title = o.title || "";
+    it.artwork = o.thumbnail_url || "";
+  } catch (e) { if (!title) throw e; }
   it.title = title;
   it.artist = artist;
   if (it.album) it.albumName = title;
-  else {
-    const d = html.match(/"duration":(\d+)/);
-    if (d) it.durationSec = Math.floor(parseInt(d[1], 10) / 1000);
+}
+
+/** Songs with this title, to let the user pick when the artist is unknown (Spotify in a browser). */
+async function candidates(http, it, opt) {
+  const cc = country(it, opt);
+  const j = await getJSON(http, `https://itunes.apple.com/search?term=${encodeURIComponent(cleanTitle(it.title))}&country=${cc}&limit=25&entity=${it.album ? "album" : "song"}`);
+  const seen = new Set(), out = [];
+  const want = norm(cleanTitle(it.title));
+  for (const r of j.results || []) {
+    const t = it.album ? r.collectionName : r.trackName;
+    if (similarity(want, norm(cleanTitle(t || ""))) < 0.6) continue;
+    if (versionTag(it.title) !== versionTag(t || "")) continue; // no live/remix/cover unless asked
+    const key = norm(r.artistName || "");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ title: t, artist: r.artistName || "", artwork: (r.artworkUrl100 || "").replace("100x100", "300x300"),
+      durationSec: it.album ? 0 : Math.floor((r.trackTimeMillis || 0) / 1000),
+      apple: (r[it.album ? "collectionViewUrl" : "trackViewUrl"] || "").replace(/[?&]uo=\d+/, "") });
+    if (out.length >= 6) break;
   }
+  return out;
 }
 
 function jsonString(raw) {
@@ -252,6 +290,7 @@ async function readYouTube(http, it) {
   }
   it.title = title;
   it.artist = artist;
+  it.artwork = o.thumbnail_url || "";
 }
 
 async function readSoundCloud(http, it) {
@@ -263,6 +302,7 @@ async function readSoundCloud(http, it) {
   if (dash > 0) { author = title.slice(0, dash).trim(); title = title.slice(dash + 3).trim(); }
   it.title = title;
   it.artist = author;
+  it.artwork = o.thumbnail_url || "";
   if (it.album) it.albumName = title;
 }
 
@@ -526,183 +566,6 @@ function display(it) {
   return it.artist ? `${it.title} – ${it.artist}` : it.title;
 }
 
-const engine = { jsonString, findUrl, identify, read, convert, enrich, searchLink, score, cleanTitle, primaryArtist, norm, similarity, meta, unescapeHtml, display, SERVICES, THRESHOLD, NotMusic };
+const engine = { candidates, spotifyToken, LABEL, jsonString, findUrl, identify, read, convert, enrich, searchLink, score, cleanTitle, primaryArtist, norm, similarity, meta, unescapeHtml, display, SERVICES, THRESHOLD, NotMusic };
 if (typeof module !== "undefined") module.exports = engine;
 
-// ---------------------------------------------------------- Scriptable app
-
-const scriptableHttp = {
-  async get(url, headers) {
-    const req = new Request(url);
-    req.headers = Object.assign({ "User-Agent": BROWSER_UA, "Accept-Language": "en" }, headers || {});
-    req.timeoutInterval = 15;
-    const body = await req.loadString();
-    return { status: req.response.statusCode, url: req.response.url || url, body };
-  },
-  async post(url, body, headers) {
-    const req = new Request(url);
-    req.method = "POST";
-    req.body = body;
-    req.headers = Object.assign({ "User-Agent": BROWSER_UA }, headers || {});
-    req.timeoutInterval = 15;
-    const text = await req.loadString();
-    return { status: req.response.statusCode, url, body: text };
-  },
-  base64(s) {
-    return Data.fromString(s).toBase64String();
-  },
-};
-
-const KEY = { target: "songhop.target", last: "songhop.last", spId: "songhop.spotify.id", spSecret: "songhop.spotify.secret" };
-const kget = (k) => (Keychain.contains(k) ? Keychain.get(k) : "");
-const kset = (k, v) => (v ? Keychain.set(k, v) : Keychain.contains(k) && Keychain.remove(k));
-
-function options() {
-  const loc = (Device.locale() || "").split(/[_-]/)[1] || "us";
-  return { country: loc.toLowerCase(), spotifyClientId: kget(KEY.spId), spotifyClientSecret: kget(KEY.spSecret) };
-}
-
-async function pickTarget(source, title) {
-  const last = kget(KEY.last);
-  const list = SERVICES.filter((s) => s.id !== source);
-  list.sort((a, b) => (a.id === last ? -1 : b.id === last ? 1 : 0));
-  const a = new Alert();
-  a.title = "Send as…";
-  if (title) a.message = title;
-  list.forEach((s) => a.addAction(s.label));
-  a.addCancelAction("Cancel");
-  const i = await a.presentSheet();
-  if (i < 0) return null;
-  kset(KEY.last, list[i].id);
-  return list[i].id;
-}
-
-async function message(title, text, buttons) {
-  const a = new Alert();
-  a.title = title;
-  a.message = text;
-  (buttons || ["OK"]).forEach((b) => a.addAction(b));
-  return a.presentAlert();
-}
-
-async function settings() {
-  const a = new Alert();
-  a.title = "SongHop " + VERSION;
-  a.message = "How to use it:\n🎵 Tap Share on a song\n🔁 Run Script → SongHop → your friend's app\n💬 Send the new link\n\nNothing to copy or paste: start from the Share button in your music app.";
-  a.addAction("Convert the link on the clipboard");
-  a.addAction("Always send as… (" + (LABEL[kget(KEY.target)] || "ask every time") + ")");
-  a.addAction("Optional: exact Spotify links");
-  a.addCancelAction("Close");
-  const i = await a.presentSheet();
-  if (i === 0) return run(Pasteboard.pasteString() || "");
-  if (i === 1) {
-    const b = new Alert();
-    b.title = "Always send as";
-    b.addAction("Ask every time");
-    SERVICES.forEach((s) => b.addAction(s.label));
-    b.addCancelAction("Cancel");
-    const j = await b.presentSheet();
-    if (j === 0) kset(KEY.target, "");
-    else if (j > 0) kset(KEY.target, SERVICES[j - 1].id);
-    return;
-  }
-  if (i === 2) return spotifySetup();
-}
-
-const SPOTIFY_REDIRECT = "https://github.com/intensivefootcream/songhop";
-
-// Optional: the user's own Spotify key, explained step by step.
-async function spotifySetup() {
-  for (;;) {
-    const on = !!kget(KEY.spId);
-    const a = new Alert();
-    a.title = "Optional: exact Spotify links · " + (on ? "On ✅" : "Off");
-    a.message = "Without a key: your friend gets a Spotify search for the song (one extra tap).\n" +
-      "With a key: the exact song.\n\nNeeds Spotify Premium · about 5 minutes · only once.";
-    a.addAction("1. Open the Spotify dashboard ↗");
-    a.addAction("2. Copy the app details");
-    a.addAction("3. Paste Client ID and secret");
-    if (on) a.addDestructiveAction("Remove my key");
-    a.addCancelAction("Close");
-    const i = await a.presentSheet();
-    if (i === 0) { Safari.open("https://developer.spotify.com/dashboard"); return; }
-    if (i === 1) await spotifyDetails();
-    else if (i === 2) await spotifyPaste();
-    else if (i === 3 && on) { kset(KEY.spId, ""); kset(KEY.spSecret, ""); await message("Spotify key removed", ""); }
-    else return;
-  }
-}
-
-async function spotifyDetails() {
-  const fields = [["App name", "SongHop"], ["App description", "Converts music links"], ["Redirect URI", SPOTIFY_REDIRECT]];
-  for (;;) {
-    const a = new Alert();
-    a.title = "Tap Create app and fill in";
-    a.message = fields.map(([k, v]) => `${k}: ${v}`).join("\n") +
-      "\n\nAfter pasting the Redirect URI, tap Add. Tick Web API and the terms box, then Save." +
-      "\n\nThen open Settings in your new app and copy the Client ID and the client secret.";
-    fields.forEach(([k]) => a.addAction("Copy " + k.toLowerCase()));
-    a.addCancelAction("Done");
-    const i = await a.presentSheet();
-    if (i < 0) return;
-    Pasteboard.copyString(fields[i][1]);
-  }
-}
-
-async function spotifyPaste() {
-  const c = new Alert();
-  c.title = "Paste Client ID and secret";
-  c.message = "Stays in this device's keychain. Only sent to Spotify.";
-  c.addTextField("Client ID", kget(KEY.spId));
-  c.addSecureTextField("Client secret", kget(KEY.spSecret));
-  c.addAction("Save and test");
-  c.addCancelAction("Cancel");
-  if ((await c.presentAlert()) < 0) return;
-  const id = c.textFieldValue(0).trim(), secret = c.textFieldValue(1).trim();
-  kset(KEY.spId, id);
-  kset(KEY.spSecret, secret);
-  if (!id && !secret) return message("Spotify key removed", "");
-  try {
-    await spotifyToken(scriptableHttp, id, secret);
-    await message("Spotify key works ✅", "Spotify links will now be exact.");
-  } catch (e) {
-    await message("Saved, but it didn't work", e.message);
-  }
-}
-
-async function run(shared) {
-  const url = findUrl(shared);
-  if (!url) return message("No music link found", "Share a song or album link, or copy one first.");
-  const quick = identify(url);
-  const reading = read(scriptableHttp, shared); // starts while the list is open
-  reading.catch(() => {});
-  let target = kget(KEY.target);
-  if (!LABEL[target]) target = await pickTarget(quick && quick.source, null);
-  if (!target) return;
-  try {
-    const it = await reading;
-    if (target === "deezer" || (target === "spotify" && kget(KEY.spId))) await enrich(scriptableHttp, it);
-    const r = await convert(scriptableHttp, it, target, options());
-    if (!r.exact) {
-      await message("Search link", `No exact match on ${LABEL[target]}, so this link opens a search for "${display(it)}".`, ["Share it"]);
-    }
-    await ShareSheet.present([r.url]);
-  } catch (e) {
-    const isNet = /network|offline|timed out|could not connect/i.test(String(e));
-    const text = isNet ? "Couldn't reach the music service. Check the internet connection and try again." : e.message;
-    if (quick && quick.sourceId && !(e instanceof NotMusic)) {
-      const i = await message("Couldn't convert this link", text, ["Share a song.link page", "Close"]);
-      if (i === 0) await ShareSheet.present([`https://${quick.album ? "album" : "song"}.link/${quick.sourceUrl}`]);
-    } else {
-      await message("Couldn't convert this link", text);
-    }
-  }
-}
-
-if (typeof Script !== "undefined") (async () => {
-  const input = [].concat(args.urls || [], args.plainTexts || [], args.shortcutParameter ? [String(args.shortcutParameter)] : []).join(" ");
-  if (findUrl(input)) await run(input);
-  else if (config.runsInApp) await settings();
-  else await message("No music link found", "Share a song or album link from a music app.");
-  Script.complete();
-})();

@@ -1,10 +1,10 @@
-// Runs the iPhone converter (ios/SongHop.js) in Node with fetch, against the
+// Runs the web converter (web/core.js) in Node with fetch, against the
 // real services, using the same cases as the Android live tests.
-// Usage: node ios/test/node-test.js            (offline checks only)
-//        SONGHOP_LIVE=1 node ios/test/node-test.js
+// Usage: node web/test/node-test.js            (offline checks only)
+//        SONGHOP_LIVE=1 node web/test/node-test.js
 const assert = require("assert");
 const path = require("path");
-const S = require(path.join(__dirname, "..", "SongHop.js"));
+const S = require(path.join(__dirname, "..", "core.js"));
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const http = {
