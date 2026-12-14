@@ -319,31 +319,29 @@ public final class Music {
         }
     }
 
-    private static final Pattern P_SPOTIFY_TITLE = Pattern.compile(
-            "^(.*) - (?:song(?: and lyrics)?|Single|Album|EP|Compilation) by (.*?) \\| Spotify$",
-            Pattern.CASE_INSENSITIVE);
+    private static final Pattern P_SP_ARTIST = Pattern.compile("\"artists\":\\[\\{\"name\":\"((?:[^\"\\\\]|\\\\.)*)\"");
+    private static final Pattern P_SP_DURATION = Pattern.compile("\"duration\":(\\d+)");
 
+    /**
+     * Spotify's normal page is an empty web-player shell for scripts, but its
+     * embed page (the one used for website players) carries the song details.
+     */
     private static void readSpotify(Item it) throws IOException {
-        String html = Http.get(it.sourceUrl);
-        String title = meta(html, "og:title");
-        String artist = meta(html, "music:musician_description");
-        String desc = meta(html, "og:description");
-        String duration = meta(html, "music:duration");
-        String pageTitle = tag(html, "title");
-        Matcher m = P_SPOTIFY_TITLE.matcher(pageTitle);
-        if (m.find()) {
-            if (title.isEmpty()) title = m.group(1);
-            if (artist.isEmpty()) artist = m.group(2);
-        }
-        if (artist.isEmpty() && !desc.isEmpty()) {
-            // e.g. "Rick Astley · Song · 1987" or "Listen to X on Spotify. Song · Rick Astley · 1987"
-            String d = desc.replaceFirst("^Listen to .*? on Spotify\\.\\s*", "");
-            for (String part : d.split(" · ")) {
-                String p = part.trim();
-                if (p.isEmpty() || p.matches("(?i)song|single|album|ep|compilation|\\d{4}|\\d+ songs?")) continue;
-                artist = p;
-                break;
-            }
+        String kind = it.album ? "album" : "track";
+        String html = Http.get("https://open.spotify.com/embed/" + kind + "/" + it.sourceId);
+        String title = "";
+        String artist = "";
+        Matcher name = Pattern.compile("\"name\":\"((?:[^\"\\\\]|\\\\.)*)\",\"uri\":\"spotify:" + kind + ":"
+                + Pattern.quote(it.sourceId)).matcher(html);
+        if (name.find()) title = jsonString(name.group(1));
+        Matcher a = P_SP_ARTIST.matcher(html);
+        if (a.find()) artist = jsonString(a.group(1));
+        // Page title: "Song - Artist | Spotify"
+        String pageTitle = tag(html, "title").replaceFirst("\\s*\\|\\s*Spotify\\s*$", "");
+        int dash = pageTitle.lastIndexOf(" - ");
+        if (dash > 0) {
+            if (title.isEmpty()) title = pageTitle.substring(0, dash).trim();
+            if (artist.isEmpty()) artist = pageTitle.substring(dash + 3).trim();
         }
         if (title.isEmpty()) {
             JSONObject o = json(Http.get("https://open.spotify.com/oembed?url=" + Http.enc(it.sourceUrl)));
@@ -351,10 +349,24 @@ public final class Music {
         }
         it.title = title;
         it.artist = artist;
-        if (it.album) it.albumName = title;
+        if (it.album) {
+            it.albumName = title;
+        } else {
+            Matcher d = P_SP_DURATION.matcher(html);
+            if (d.find()) {
+                try {
+                    it.durationSec = (int) (Long.parseLong(d.group(1)) / 1000);
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+    }
+
+    private static String jsonString(String raw) {
         try {
-            it.durationSec = Integer.parseInt(duration.trim());
-        } catch (Exception ignored) {
+            return new JSONObject("{\"v\":\"" + raw + "\"}").optString("v", raw);
+        } catch (Exception e) {
+            return raw;
         }
     }
 

@@ -197,22 +197,22 @@ async function readDeezer(http, it) {
   }
 }
 
+// Spotify's normal page is an empty web-player shell for scripts, but its
+// embed page (the one used for website players) carries the song details.
 async function readSpotify(http, it) {
-  const html = await getText(http, it.sourceUrl);
-  let title = meta(html, "og:title");
-  let artist = meta(html, "music:musician_description");
-  const desc = meta(html, "og:description");
-  const duration = meta(html, "music:duration");
-  const m = tag(html, "title").match(/^(.*) - (?:song(?: and lyrics)?|Single|Album|EP|Compilation) by (.*?) \| Spotify$/i);
-  if (m) { if (!title) title = m[1]; if (!artist) artist = m[2]; }
-  if (!artist && desc) {
-    const d = desc.replace(/^Listen to .*? on Spotify\.\s*/, "");
-    for (const part of d.split(" · ")) {
-      const p = part.trim();
-      if (!p || /^(song|single|album|ep|compilation|\d{4}|\d+ songs?)$/i.test(p)) continue;
-      artist = p;
-      break;
-    }
+  const kind = it.album ? "album" : "track";
+  const html = await getText(http, `https://open.spotify.com/embed/${kind}/${it.sourceId}`);
+  let title = "", artist = "";
+  const esc = it.sourceId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const name = html.match(new RegExp(`"name":"((?:[^"\\\\]|\\\\.)*)","uri":"spotify:${kind}:${esc}`));
+  if (name) title = jsonString(name[1]);
+  const a = html.match(/"artists":\[\{"name":"((?:[^"\\]|\\.)*)"/);
+  if (a) artist = jsonString(a[1]);
+  const pageTitle = tag(html, "title").replace(/\s*\|\s*Spotify\s*$/, "");
+  const dash = pageTitle.lastIndexOf(" - ");
+  if (dash > 0) {
+    if (!title) title = pageTitle.slice(0, dash).trim();
+    if (!artist) artist = pageTitle.slice(dash + 3).trim();
   }
   if (!title) {
     const o = await getJSON(http, "https://open.spotify.com/oembed?url=" + encodeURIComponent(it.sourceUrl));
@@ -221,8 +221,14 @@ async function readSpotify(http, it) {
   it.title = title;
   it.artist = artist;
   if (it.album) it.albumName = title;
-  const d = parseInt(duration, 10);
-  if (d > 0) it.durationSec = d;
+  else {
+    const d = html.match(/"duration":(\d+)/);
+    if (d) it.durationSec = Math.floor(parseInt(d[1], 10) / 1000);
+  }
+}
+
+function jsonString(raw) {
+  try { return JSON.parse('"' + raw + '"'); } catch (e) { return raw; }
 }
 
 const YT_JUNK = /\s*[(\[][^)\]]*(official|video|audio|lyric|visuali[sz]er|music video|hd|hq|4k|remaster|mv)[^)\]]*[)\]]/gi;
@@ -520,7 +526,7 @@ function display(it) {
   return it.artist ? `${it.title} – ${it.artist}` : it.title;
 }
 
-const engine = { findUrl, identify, read, convert, enrich, searchLink, score, cleanTitle, primaryArtist, norm, similarity, meta, unescapeHtml, display, SERVICES, THRESHOLD, NotMusic };
+const engine = { jsonString, findUrl, identify, read, convert, enrich, searchLink, score, cleanTitle, primaryArtist, norm, similarity, meta, unescapeHtml, display, SERVICES, THRESHOLD, NotMusic };
 if (typeof module !== "undefined") module.exports = engine;
 
 // ---------------------------------------------------------- Scriptable app

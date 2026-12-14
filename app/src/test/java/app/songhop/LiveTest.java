@@ -98,8 +98,7 @@ public class LiveTest {
     public void shortLinkAndOthers() throws Exception {
         String[] links = {
                 "https://tidal.com/browse/track/77646170",
-                "https://soundcloud.com/rick-astley-official/never-gonna-give-you-up-4",
-                "https://music.youtube.com/watch?v=lYBUbBu4W08",
+                                "https://music.youtube.com/watch?v=lYBUbBu4W08",
         };
         for (String l : links) {
             try {
@@ -107,21 +106,6 @@ public class LiveTest {
                 to(it, Music.Service.APPLE_MUSIC);
             } catch (Exception e) {
                 System.out.println("   !! " + l + " -> " + e);
-            }
-        }
-    }
-
-    @Test
-    public void dumpSpotifyPages() throws Exception {
-        for (String u : new String[]{"https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8",
-                "https://open.spotify.com/embed/track/4PTG3Z6ehGkBFwjybzWkR8"}) {
-            String html = Http.get(u);
-            System.out.println("PAGE " + u + " (" + html.length() + " chars) title=" + Music.tag(html, "title"));
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("<meta[^>]{0,300}>").matcher(html);
-            while (m.find()) System.out.println("   META " + m.group());
-            for (String key : new String[]{"\"artists\"", "\"isrc\"", "\"duration\"", "\"subtitle\""}) {
-                int i = html.indexOf(key);
-                System.out.println("   KEY " + key + " -> " + (i < 0 ? "none" : html.substring(i, Math.min(html.length(), i + 200))));
             }
         }
     }

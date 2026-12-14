@@ -63,5 +63,16 @@ async function live() {
   console.log("live checks passed");
 }
 
-offline();
-if (process.env.SONGHOP_LIVE === "1") live().catch((e) => { console.error(e); process.exit(1); });
+async function offlineSpotify() {
+  const html = String.raw`<title>Never Gonna Give You Up - Rick Astley | Spotify</title>{"name":"Never Gonna \"Give\" You Up","uri":"spotify:track:4PTG3Z6ehGkBFwjybzWkR8","artists":[{"name":"Rick Astley","uri":"x"}],"duration":213573}`;
+  const fake = { get: async (u) => ({ status: 200, url: u, body: html }) };
+  const it = await S.read(fake, "https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8");
+  assert.deepStrictEqual([it.title, it.artist, it.durationSec], ['Never Gonna "Give" You Up', "Rick Astley", 213]);
+  console.log("offline Spotify page check passed");
+}
+
+(async () => {
+  offline();
+  await offlineSpotify();
+  if (process.env.SONGHOP_LIVE === "1") await live();
+})().catch((e) => { console.error(e); process.exit(1); });

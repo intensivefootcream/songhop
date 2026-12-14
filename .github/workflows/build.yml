@@ -29,6 +29,9 @@ jobs:
       - name: Unit tests (offline)
         run: gradle :app:testReleaseUnitTest --tests 'app.songhop.MusicTest'
 
+      - name: iPhone script checks (offline)
+        run: node ios/test/node-test.js
+
       # Optional: sign with your own key. Add the repository secrets
       # SONGHOP_KEYSTORE_BASE64 and SONGHOP_KEYSTORE_PASSWORD to enable it.
       - name: Restore signing key
@@ -87,3 +90,11 @@ jobs:
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
         run: gradle :app:testReleaseUnitTest --tests 'app.songhop.LiveTest'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Live conversion tests for the iPhone script
+        if: always()
+        env:
+          SONGHOP_LIVE: '1'
+        run: node ios/test/node-test.js
