@@ -112,6 +112,21 @@ public class LiveTest {
     }
 
     @Test
+    public void dumpSpotifyPages() throws Exception {
+        for (String u : new String[]{"https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8",
+                "https://open.spotify.com/embed/track/4PTG3Z6ehGkBFwjybzWkR8"}) {
+            String html = Http.get(u);
+            System.out.println("PAGE " + u + " (" + html.length() + " chars) title=" + Music.tag(html, "title"));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("<meta[^>]{0,300}>").matcher(html);
+            while (m.find()) System.out.println("   META " + m.group());
+            for (String key : new String[]{"\"artists\"", "\"isrc\"", "\"duration\"", "\"subtitle\""}) {
+                int i = html.indexOf(key);
+                System.out.println("   KEY " + key + " -> " + (i < 0 ? "none" : html.substring(i, Math.min(html.length(), i + 200))));
+            }
+        }
+    }
+
+    @Test
     public void universalPageWorks() throws Exception {
         Http.Response r = Http.request("GET", "https://song.link/https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8",
                 null, null, true);
