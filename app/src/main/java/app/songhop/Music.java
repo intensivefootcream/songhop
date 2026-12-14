@@ -290,7 +290,8 @@ public final class Music {
         JSONObject j = json(Http.get("https://itunes.apple.com/lookup?id=" + it.sourceId + "&country=" + cc));
         JSONArray res = j.optJSONArray("results");
         if (res == null || res.length() == 0) throw new IOException("Apple Music didn't find this item in store " + cc.toUpperCase(Locale.ROOT) + ".");
-        JSONObject r = res.getJSONObject(0);
+        JSONObject r = res.optJSONObject(0);
+        if (r == null) throw new IOException("Unexpected answer from Apple Music.");
         it.artist = r.optString("artistName", "");
         it.albumName = r.optString("collectionName", "");
         if (it.album) {
@@ -508,7 +509,8 @@ public final class Music {
         JSONObject best = null;
         double bestScore = 0;
         for (int i = 0; i < res.length(); i++) {
-            JSONObject r = res.getJSONObject(i);
+            JSONObject r = res.optJSONObject(i);
+            if (r == null) continue;
             String t = it.album ? r.optString("collectionName", "") : r.optString("trackName", "");
             int dur = it.album ? 0 : r.optInt("trackTimeMillis", 0) / 1000;
             double s = score(it, t, r.optString("artistName", ""), dur);
@@ -607,9 +609,11 @@ public final class Music {
             JSONObject best = null;
             double bestScore = 0;
             for (int i = 0; i < items.length(); i++) {
-                JSONObject x = items.getJSONObject(i);
+                JSONObject x = items.optJSONObject(i);
+                if (x == null) continue;
                 JSONArray artists = x.optJSONArray("artists");
-                String an = artists != null && artists.length() > 0 ? artists.getJSONObject(0).optString("name", "") : "";
+                JSONObject first = artists == null ? null : artists.optJSONObject(0);
+                String an = first == null ? "" : first.optString("name", "");
                 double s = score(it, x.optString("name", ""), an, it.album ? 0 : x.optInt("duration_ms", 0) / 1000);
                 if (q.startsWith("isrc:") || q.startsWith("upc:")) s += 0.3;
                 if (s > bestScore) {
