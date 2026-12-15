@@ -1,13 +1,17 @@
 name: Release
 
-# Push a tag like v1.2 and GitHub builds, signs and publishes the release by itself.
+# Push a tag like v1.2, or run it by hand with a version, and GitHub builds, signs and publishes the release.
+# Run by hand with no version = dry run: builds and checks the signature, publishes nothing.
 # Needs the repository secrets SONGHOP_KEYSTORE_BASE64 and SONGHOP_KEYSTORE_PASSWORD.
 # Release notes come from release-notes/<tag>.md when that file exists.
 on:
   push:
     tags: ['v*']
-  # Manual run = dry run: builds and checks the signature, publishes nothing.
   workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, like v1.2 (empty = dry run)
+        required: false
 
 permissions:
   contents: write
@@ -16,6 +20,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
+      TAG: ${{ inputs.version || (github.ref_type == 'tag' && github.ref_name) || '' }}
       # SHA-256 of the SongHop signing certificate: a release signed with any other key is refused.
       EXPECTED_CERT: 7543eacb57bc522d6e6d23011d42a8458cd6992ccfb86d11b25c178b0367a69f
     steps:
@@ -51,16 +56,16 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/aapt2" dump badging out/SongHop.apk | head -1
           NAME=$("$BT/aapt2" dump badging out/SongHop.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
-          [ "$GITHUB_REF_TYPE" != tag ] || [ "v$NAME" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME doesn't match versionName $NAME"; exit 1; }
+          [ -z "$TAG" ] || [ "v$NAME" = "$TAG" ] || { echo "::error::Version $TAG doesn't match versionName $NAME"; exit 1; }
           CERT=$("$BT/apksigner" verify --print-certs out/SongHop.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
           echo "Signer SHA-256: $CERT"
           [ "$CERT" = "$EXPECTED_CERT" ] || { echo "::error::APK is not signed with the SongHop key"; exit 1; }
 
       - name: Publish release
-        if: github.ref_type == 'tag'
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES=release-notes/$GITHUB_REF_NAME.md
+          NOTES=release-notes/$TAG.md
           { [ -f "$NOTES" ] && cat "$NOTES"; echo; echo "Signing certificate SHA-256: \`$EXPECTED_CERT\`"; } > notes.md
-          gh release create "$GITHUB_REF_NAME" out/SongHop.apk --title "SongHop ${GITHUB_REF_NAME#v}" --notes-file notes.md --latest
+          gh release create "$TAG" out/SongHop.apk --target "$GITHUB_SHA" --title "SongHop ${TAG#v}" --notes-file notes.md --latest

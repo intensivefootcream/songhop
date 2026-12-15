@@ -559,16 +559,31 @@ async function findTidal(http, it, opt) {
     const aid = firstId(await get(`albums?countryCode=${cc}&filter%5BbarcodeId%5D=${encodeURIComponent(it.upc)}`));
     if (aid) return "https://tidal.com/browse/album/" + aid;
   }
-  if (it.album || !it.durationSec) return null;
+  // No code: search, then score title, artist and length like the other services.
+  const type = it.album ? "albums" : "tracks";
   const q = (cleanTitle(it.title) + (it.artist ? " " + primaryArtist(it.artist) : "")).trim();
-  const res = await get(`searchResults/${encodeURIComponent(q)}?countryCode=${cc}&include=tracks`);
-  for (const x of (res && res.included) || []) {
-    if (!x || x.type !== "tracks" || !x.attributes) continue;
-    const d = isoSeconds(x.attributes.duration);
-    const same = similarity(norm(cleanTitle(it.title)), norm(cleanTitle(x.attributes.title || ""))) > 0.92;
-    if (same && d > 0 && Math.abs(d - it.durationSec) <= 2) return "https://tidal.com/browse/track/" + x.id;
+  const res = await get(`searchResults?countryCode=${cc}&filter%5Bquery%5D=${encodeURIComponent(q)}&include=${type},${type}.artists`);
+  const inc = (res && res.included) || [];
+  const names = {};
+  for (const x of inc) if (x && x.type === "artists" && x.attributes) names[x.id] = x.attributes.name || "";
+  let best = null, bestScore = 0;
+  for (const x of inc) {
+    if (!x || x.type !== type || !x.attributes) continue;
+    const a = x.attributes;
+    const first = (((x.relationships || {}).artists || {}).data || [])[0];
+    const artist = (first && names[first.id]) || "";
+    let title = a.title || "";
+    if (a.version && !title.toLowerCase().includes(a.version.toLowerCase())) title += ` (${a.version})`;
+    let sc;
+    if (!artist) {
+      const same = similarity(norm(cleanTitle(it.title)), norm(cleanTitle(title))) > 0.92;
+      sc = !it.album && same && it.durationSec && Math.abs(isoSeconds(a.duration) - it.durationSec) <= 2 ? 1 : 0;
+    } else {
+      sc = score(it, title, artist, it.album ? 0 : isoSeconds(a.duration));
+    }
+    if (sc > bestScore) { bestScore = sc; best = x; }
   }
-  return null;
+  return best && bestScore >= THRESHOLD ? `https://tidal.com/browse/${it.album ? "album" : "track"}/${best.id}` : null;
 }
 
 // "PT3M20S" -> 200

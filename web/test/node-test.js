@@ -102,15 +102,12 @@ async function tidalLive() {
   let r = await S.convert(http, { title: "Never Gonna Give You Up", artist: "Rick Astley", durationSec: 213, isrc: "GBARL9300135" }, "tidal", opt);
   console.log(`TIDAL isrc   -> ${r.exact ? "[exact]" : "[search]"} ${r.url}`);
   assert.ok(r.exact && /tidal\.com\/browse\/track\/\d+/.test(r.url));
-  const tok = await S.tidalToken(http, opt.tidalClientId, opt.tidalClientSecret);
-  for (const u of ["searchResults?countryCode=US&filter%5Bquery%5D=Bohemian%20Rhapsody%20Queen&include=tracks",
-                   "searchResults?countryCode=US&filter%5Bquery%5D=After%20Hours%20The%20Weeknd&include=albums,albums.artists"]) {
-    const raw = await http.get("https://openapi.tidal.com/v2/" + u, { Authorization: "Bearer " + tok, Accept: "application/vnd.api+json" });
-    const k = raw.body.indexOf('"included"');
-    console.log(`TIDAL raw ${u} -> ${raw.status} ${k < 0 ? "NO included " + raw.body.slice(0, 300) : raw.body.slice(k, k + 1500)}`);
-  }
-  r = await S.convert(http, { title: "Bohemian Rhapsody", artist: "Queen", durationSec: 355 }, "tidal", opt);
+  r = await S.convert(http, { title: "Bohemian Rhapsody - Remastered 2011", artist: "Queen", durationSec: 355 }, "tidal", opt);
   console.log(`TIDAL search -> ${r.exact ? "[exact]" : "[search]"} ${r.url}`);
+  assert.ok(r.exact, "TIDAL title search should find Queen's Bohemian Rhapsody");
+  r = await S.convert(http, { title: "After Hours", artist: "The Weeknd", album: true }, "tidal", opt);
+  console.log(`TIDAL album search -> ${r.exact ? "[exact]" : "[search]"} ${r.url}`);
+  assert.ok(r.exact && /album\/\d+/.test(r.url), "TIDAL album search should find After Hours");
   const { it, out } = await show("https://open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4", ["tidal"]);
   console.log(`TIDAL album upc=${it.upc} -> ${out.tidal.url}`);
 }

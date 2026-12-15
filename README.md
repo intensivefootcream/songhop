@@ -214,9 +214,9 @@ SONGHOP_LIVE=1 gradle :app:testReleaseUnitTest --tests 'app.songhop.LiveTest'  #
 gradle :app:assembleRelease
 ```
 
-Releasing: bump `versionCode`/`versionName`, add `release-notes/vX.Y.md`, then push the tag `vX.Y`. [`release.yml`](.github/workflows/release.yml) builds, signs, checks the signing certificate and publishes the release.
+Releasing: bump `versionCode`/`versionName`, add `release-notes/vX.Y.md`, then run [`release.yml`](.github/workflows/release.yml) with the version. It builds, signs, checks the signing certificate and publishes the release.
 
-Signing: put your keystore at `app/keystore/songhop.jks` and set `SONGHOP_KEYSTORE_PASSWORD` (or set the `SONGHOP_KEYSTORE_BASE64` and `SONGHOP_KEYSTORE_PASSWORD` repository secrets for CI). Without them the build uses the debug key. Keys are never committed.
+Signing: put your keystore at `app/keystore/songhop.jks` and set `SONGHOP_KEYSTORE_PASSWORD`. Without them the build uses the debug key. Keys are never committed.
 
 ### Web page (iPhone, iPad, any browser)
 
@@ -247,7 +247,7 @@ SONGHOP_LIVE=1 node web/test/node-test.js  # real services
 | Android 10 to 15 | Builds and installs on API 29+; share flow built for phones, tablets and DeX windows |
 | Samsung Galaxy Tab S11 Ultra | Main test device; **not yet tried on it at release time** |
 | iPhone / iPad | Page tested in headless Chrome at phone and tablet sizes with test data; converter tested in Node against live services; **not yet tried in Safari on a real iPhone** |
-| Converter, live | Checked on every push in GitHub Actions: Spotify, Apple Music, YouTube, YouTube Music, Deezer, TIDAL and Qobuz links; exact TIDAL links once a TIDAL key is in the repository secrets |
+| Converter, live | Checked on every push in GitHub Actions: Spotify, Apple Music, YouTube, YouTube Music, Deezer, TIDAL and Qobuz links, and exact TIDAL links |
 
 Music services change their pages and APIs. If a service stops working, the CI live tests show it, and the other services keep working.
 

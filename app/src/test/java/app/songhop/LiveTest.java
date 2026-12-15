@@ -144,6 +144,13 @@ public class LiveTest {
         assertTrue(r.exact);
         assertTrue(r.url.matches("https://tidal\\.com/browse/track/\\d+"));
         to(read("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), Music.Service.TIDAL);
+        Music.Item q = new Music.Item();
+        q.title = "Bohemian Rhapsody - Remastered 2011";
+        q.artist = "Queen";
+        q.durationSec = 355;
+        Music.Result s = Music.convert(q, Music.Service.TIDAL, opt);
+        System.out.println("TIDAL search -> " + (s.exact ? "[exact] " : "[search] ") + s.url);
+        assertTrue(s.exact);
     }
 
     @Test

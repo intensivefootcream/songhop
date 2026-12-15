@@ -764,23 +764,52 @@ public final class Music {
             String id = firstId(tidalGet(token, "albums?countryCode=" + cc + "&filter%5BbarcodeId%5D=" + Http.enc(it.upc)));
             if (id != null) return "https://tidal.com/browse/album/" + id;
         }
-        if (it.album || it.durationSec == 0) return null;
-        // No code: search, and only accept the same title with the same length (artist isn't in the answer).
+        // No code: search, then score title, artist and length like the other services.
+        String type = it.album ? "albums" : "tracks";
         String q = cleanTitle(it.title) + (it.artist.isEmpty() ? "" : " " + primaryArtist(it.artist));
-        JSONObject res = tidalGet(token, "searchResults/" + Http.encPath(q.trim()) + "?countryCode=" + cc + "&include=tracks");
+        JSONObject res = tidalGet(token, "searchResults?countryCode=" + cc + "&filter%5Bquery%5D=" + Http.encPath(q.trim())
+                + "&include=" + type + "," + type + ".artists");
         JSONArray inc = res == null ? null : res.optJSONArray("included");
         if (inc == null) return null;
+        Map<String, String> artistNames = new HashMap<>();
         for (int i = 0; i < inc.length(); i++) {
             JSONObject x = inc.optJSONObject(i);
-            if (x == null || !"tracks".equals(x.optString("type"))) continue;
+            JSONObject a = x == null ? null : x.optJSONObject("attributes");
+            if (a != null && "artists".equals(x.optString("type"))) artistNames.put(x.optString("id"), a.optString("name", ""));
+        }
+        String bestId = null;
+        double bestScore = 0;
+        for (int i = 0; i < inc.length(); i++) {
+            JSONObject x = inc.optJSONObject(i);
+            if (x == null || !type.equals(x.optString("type"))) continue;
             JSONObject a = x.optJSONObject("attributes");
             if (a == null) continue;
-            int d = isoSeconds(a.optString("duration", ""));
-            boolean sameTitle = similarity(norm(cleanTitle(it.title)), norm(cleanTitle(a.optString("title", "")))) > 0.92;
-            if (sameTitle && d > 0 && Math.abs(d - it.durationSec) <= 2) {
-                return "https://tidal.com/browse/" + kind + "/" + x.optString("id");
+            String artist = "";
+            JSONObject rel = x.optJSONObject("relationships");
+            JSONObject ar = rel == null ? null : rel.optJSONObject("artists");
+            JSONArray ad = ar == null ? null : ar.optJSONArray("data");
+            JSONObject first = ad == null ? null : ad.optJSONObject(0);
+            if (first != null) artist = artistNames.getOrDefault(first.optString("id"), "");
+            String title = a.optString("title", "");
+            String version = a.optString("version", "");
+            if (!version.isEmpty() && !title.toLowerCase(Locale.ROOT).contains(version.toLowerCase(Locale.ROOT))) {
+                title = title + " (" + version + ")";
+            }
+            double sc;
+            if (artist.isEmpty()) {
+                // No artist in the answer: only the same title with the same length counts.
+                int d = isoSeconds(a.optString("duration", ""));
+                boolean same = similarity(norm(cleanTitle(it.title)), norm(cleanTitle(title))) > 0.92;
+                sc = !it.album && same && it.durationSec > 0 && Math.abs(d - it.durationSec) <= 2 ? 1 : 0;
+            } else {
+                sc = score(it, title, artist, it.album ? 0 : isoSeconds(a.optString("duration", "")));
+            }
+            if (sc > bestScore) {
+                bestScore = sc;
+                bestId = x.optString("id");
             }
         }
+        if (bestId != null && bestScore >= THRESHOLD) return "https://tidal.com/browse/" + kind + "/" + bestId;
         return null;
     }
 
