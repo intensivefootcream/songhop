@@ -199,6 +199,8 @@ SONGHOP_LIVE=1 gradle :app:testReleaseUnitTest --tests 'app.songhop.LiveTest'  #
 gradle :app:assembleRelease
 ```
 
+Releasing: bump `versionCode`/`versionName`, add `release-notes/vX.Y.md`, then push the tag `vX.Y`. [`release.yml`](.github/workflows/release.yml) builds, signs, checks the signing certificate and publishes the release.
+
 Signing: put your keystore at `app/keystore/songhop.jks` and set `SONGHOP_KEYSTORE_PASSWORD` (or set the `SONGHOP_KEYSTORE_BASE64` and `SONGHOP_KEYSTORE_PASSWORD` repository secrets for CI). Without them the build uses the debug key. Keys are never committed.
 
 ### Web page (iPhone, iPad, any browser)

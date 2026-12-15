@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag like v1.2 and GitHub builds, signs and publishes the release by itself.
+# Needs the repository secrets SONGHOP_KEYSTORE_BASE64 and SONGHOP_KEYSTORE_PASSWORD.
+# Release notes come from release-notes/<tag>.md when that file exists.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # SHA-256 of the SongHop signing certificate: a release signed with any other key is refused.
+      EXPECTED_CERT: 7543eacb57bc522d6e6d23011d42a8458cd6992ccfb86d11b25c178b0367a69f
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SONGHOP_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Add the SONGHOP_KEYSTORE_BASE64 secret first"; exit 1; fi
+          mkdir -p app/keystore
+          echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > app/keystore/songhop.jks
+
+      - name: Test and build
+        env:
+          SONGHOP_KEYSTORE_PASSWORD: ${{ secrets.SONGHOP_KEYSTORE_PASSWORD }}
+        run: |
+          gradle :app:testReleaseUnitTest --tests 'app.songhop.MusicTest' :app:assembleRelease
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/SongHop.apk
+
+      - name: Check version and signature
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump badging out/SongHop.apk | head -1
+          NAME=$("$BT/aapt2" dump badging out/SongHop.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
+          [ "v$NAME" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME doesn't match versionName $NAME"; exit 1; }
+          CERT=$("$BT/apksigner" verify --print-certs out/SongHop.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          echo "Signer SHA-256: $CERT"
+          [ "$CERT" = "$EXPECTED_CERT" ] || { echo "::error::APK is not signed with the SongHop key"; exit 1; }
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES=release-notes/$GITHUB_REF_NAME.md
+          { [ -f "$NOTES" ] && cat "$NOTES"; echo; echo "Signing certificate SHA-256: \`$EXPECTED_CERT\`"; } > notes.md
+          gh release create "$GITHUB_REF_NAME" out/SongHop.apk --title "SongHop ${GITHUB_REF_NAME#v}" --notes-file notes.md --latest
