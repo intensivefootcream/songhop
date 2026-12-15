@@ -102,6 +102,12 @@ async function tidalLive() {
   let r = await S.convert(http, { title: "Never Gonna Give You Up", artist: "Rick Astley", durationSec: 213, isrc: "GBARL9300135" }, "tidal", opt);
   console.log(`TIDAL isrc   -> ${r.exact ? "[exact]" : "[search]"} ${r.url}`);
   assert.ok(r.exact && /tidal\.com\/browse\/track\/\d+/.test(r.url));
+  const tok = await S.tidalToken(http, opt.tidalClientId, opt.tidalClientSecret);
+  for (const u of ["searchResults/Bohemian%20Rhapsody%20Queen?countryCode=US&include=tracks",
+                   "searchResults/Bohemian%20Rhapsody%20Queen/relationships/tracks?countryCode=US&include=tracks"]) {
+    const raw = await http.get("https://openapi.tidal.com/v2/" + u, { Authorization: "Bearer " + tok, Accept: "application/vnd.api+json" });
+    console.log(`TIDAL raw ${u} -> ${raw.status} ${raw.body.slice(0, 900)}`);
+  }
   r = await S.convert(http, { title: "Bohemian Rhapsody", artist: "Queen", durationSec: 355 }, "tidal", opt);
   console.log(`TIDAL search -> ${r.exact ? "[exact]" : "[search]"} ${r.url}`);
   const { it, out } = await show("https://open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4", ["tidal"]);
