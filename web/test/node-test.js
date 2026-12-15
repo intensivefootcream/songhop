@@ -103,8 +103,11 @@ async function tidalLive() {
   console.log(`TIDAL isrc   -> ${r.exact ? "[exact]" : "[search]"} ${r.url}`);
   assert.ok(r.exact && /tidal\.com\/browse\/track\/\d+/.test(r.url));
   const tok = await S.tidalToken(http, opt.tidalClientId, opt.tidalClientSecret);
-  for (const u of ["searchResults/Bohemian%20Rhapsody%20Queen?countryCode=US&include=tracks",
-                   "searchResults/Bohemian%20Rhapsody%20Queen/relationships/tracks?countryCode=US&include=tracks"]) {
+  for (const u of ["searchResults/Bohemian?countryCode=US&include=tracks",
+                   "searchResults/Bohemian+Rhapsody?countryCode=US&include=tracks",
+                   "searchResults/bohemian%2520rhapsody?countryCode=US&include=tracks",
+                   "searchResults/Bohemian/relationships/tracks?countryCode=US&include=tracks",
+                   "searchResults?countryCode=US&filter%5Bquery%5D=Bohemian%20Rhapsody&include=tracks"]) {
     const raw = await http.get("https://openapi.tidal.com/v2/" + u, { Authorization: "Bearer " + tok, Accept: "application/vnd.api+json" });
     console.log(`TIDAL raw ${u} -> ${raw.status} ${raw.body.slice(0, 900)}`);
   }
