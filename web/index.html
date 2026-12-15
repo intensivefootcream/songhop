@@ -208,6 +208,27 @@ footer a{color:inherit}
     </div>
   </details>
 
+  <details id="tidalBox">
+    <summary>🌊 Optional: exact TIDAL links <span class="pill" id="tdPill">Off</span></summary>
+    <div class="in">
+      <div class="cmp"><div class="no"><b>Without a key</b>A TIDAL search for the song. One extra tap.</div><div class="yes"><b>With a key</b>The exact song.</div></div>
+      <p class="muted" style="margin-top:10px">Free · needs a TIDAL login · about 3 minutes · only once</p>
+      <div class="st"><span class="num">1</span><span>Open the dashboard and log in with your TIDAL account</span></div>
+      <a class="btn" href="https://developer.tidal.com/dashboard" target="_blank" rel="noopener">Open dashboard ↗</a>
+      <div class="st"><span class="num">2</span><span>Create an app and name it</span></div>
+      <div class="copy"><code id="tdName">SongHop</code><button class="btn" data-copy="tdName">Copy</button></div>
+      <div class="lbl">Only if it asks for a redirect URI</div><div class="copy"><code id="tdRedirect">https://github.com/intensivefootcream/songhop</code><button class="btn" data-copy="tdRedirect">Copy</button></div>
+      <div class="st"><span class="num">3</span><span>Copy the <b>Client ID</b> and the <b>Client Secret</b> it shows</span></div>
+      <div class="st"><span class="num">4</span><span>Paste both here</span></div>
+      <div class="stack">
+        <input id="tdId" placeholder="Client ID" autocomplete="off">
+        <input id="tdSecret" placeholder="Client secret" type="password" autocomplete="off">
+        <button class="btn primary" id="tdSave">Save and test</button>
+        <p class="muted">Stays in this browser. Only sent to TIDAL. Clear both and save to remove.</p>
+      </div>
+    </div>
+  </details>
+
   <footer>
     🔒 No account, no tracking, no SongHop server.<br>
     <a href="https://github.com/intensivefootcream/songhop">Project page</a> · MIT licence
@@ -223,8 +244,8 @@ const SHORTCUT_LINK = "https://www.icloud.com/shortcuts/e335468914354fa9945622f6
 const PAGE = location.origin + location.pathname;
 
 const COLORS = { spotify: "#1DB954", apple: "#FA2D48", ytmusic: "#FF0000", youtube: "#FF3D3D", deezer: "#A238FF",
-  tidal: "#7F8C99", amazon: "#25D1DA", soundcloud: "#FF5500", universal: "#FF5A7A" };
-const EXACT_NOTE = { apple: "Exact song", deezer: "Exact song", universal: "Every app", spotify: "Search · exact with key" };
+  tidal: "#7F8C99", qobuz: "#3B82F6", amazon: "#25D1DA", soundcloud: "#FF5500", universal: "#FF5A7A" };
+const EXACT_NOTE = { apple: "Exact song", deezer: "Exact song", universal: "Every app", spotify: "Search · exact with key", tidal: "Search · exact with key" };
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -259,7 +280,8 @@ const http = {
 };
 function options() {
   const lang = (navigator.language || "en-US").split("-")[1] || "us";
-  return { country: lang.toLowerCase(), spotifyClientId: store.get("spId"), spotifyClientSecret: store.get("spSecret") };
+  return { country: lang.toLowerCase(), spotifyClientId: store.get("spId"), spotifyClientSecret: store.get("spSecret"),
+    tidalClientId: store.get("tdId"), tidalClientSecret: store.get("tdSecret") };
 }
 
 // ---- screens ----
@@ -333,6 +355,7 @@ function choose() {
   $("services").innerHTML = list.map((s) => {
     let note = EXACT_NOTE[s.id] || "Search link";
     if (s.id === "spotify" && hasKey) note = "Exact song";
+    if (s.id === "tidal" && store.get("tdId")) note = "Exact song";
     const label = s.id === "universal" ? "Any app" : s.label;
     return `<button class="svc${s.id === "universal" ? " wide" : ""}" data-id="${s.id}"><i style="background:${COLORS[s.id]}"></i><span>${esc(label)}<small>${note}${s.id === last ? " · last used" : ""}</small></span></button>`;
   }).join("");
@@ -348,7 +371,7 @@ async function go(target) {
     if (target === "apple" && item.picked && item.picked.apple) {
       r = { service: target, url: item.picked.apple, exact: true, item };
     } else {
-      if (target === "deezer" || (target === "spotify" && store.get("spId"))) await enrich(http, item);
+      if (target === "deezer" || (target === "spotify" && store.get("spId")) || (target === "tidal" && store.get("tdId"))) await enrich(http, item);
       r = await convert(http, item, target, options());
     }
   } catch (e) {
@@ -414,6 +437,19 @@ $("spSave").onclick = async () => {
   if (!id && !secret) return toast("Spotify key removed");
   try { await spotifyToken(http, id, secret); toast("Spotify key works ✓"); }
   catch (e) { toast("Saved, but Spotify said no"); }
+};
+
+// TIDAL key
+function tdPill() { const on = !!store.get("tdId"); $("tdPill").textContent = on ? "On" : "Off"; $("tdPill").classList.toggle("on", on); }
+$("tdId").value = store.get("tdId");
+$("tdSecret").value = store.get("tdSecret");
+tdPill();
+$("tdSave").onclick = async () => {
+  const id = $("tdId").value.trim(), secret = $("tdSecret").value.trim();
+  store.set("tdId", id); store.set("tdSecret", secret); tdPill();
+  if (!id && !secret) return toast("TIDAL key removed");
+  try { await tidalToken(http, id, secret); toast("TIDAL key works ✓"); }
+  catch (e) { toast(e instanceof TypeError ? "Saved, but TIDAL blocks browsers. Use the Android app for exact TIDAL." : "Saved, but TIDAL said no"); }
 };
 
 // A link arrives after "#" (from the Shortcut), as ?url=, or from the Android share target.

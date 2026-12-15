@@ -49,6 +49,15 @@ public class MusicTest {
         assertEquals(Music.Service.YOUTUBE, Music.identify("https://youtu.be/dQw4w9WgXcQ?t=3").source);
 
         assertEquals(Music.Service.TIDAL, Music.identify("https://tidal.com/browse/track/1234567").source);
+        Music.Item q = Music.identify("https://www.qobuz.com/us-en/album/after-hours-the-weeknd/plh8ylzjzsyob");
+        assertEquals(Music.Service.QOBUZ, q.source);
+        assertTrue(q.album);
+        assertEquals("plh8ylzjzsyob", q.sourceId);
+        Music.Item qt = Music.identify("https://open.qobuz.com/track/58411946?si=x");
+        assertEquals(Music.Service.QOBUZ, qt.source);
+        assertEquals("58411946", qt.sourceId);
+        assertFalse(qt.album);
+        assertNull(Music.identify("https://play.qobuz.com/playlist/1234").sourceId);
         Music.Item sc = Music.identify("https://soundcloud.com/rick-astley-official/never-gonna-give-you-up-4");
         assertEquals(Music.Service.SOUNDCLOUD, sc.source);
 
@@ -91,6 +100,14 @@ public class MusicTest {
     }
 
     @Test
+    public void tidalDurations() {
+        assertEquals(200, Music.isoSeconds("PT3M20S"));
+        assertEquals(3725, Music.isoSeconds("PT1H2M5S"));
+        assertEquals(59, Music.isoSeconds("PT59.4S"));
+        assertEquals(0, Music.isoSeconds("bad"));
+    }
+
+    @Test
     public void searchLinks() {
         Music.Item it = new Music.Item();
         it.title = "Never Gonna Give You Up";
@@ -99,5 +116,7 @@ public class MusicTest {
                 Music.searchLink(Music.Service.SPOTIFY, it, null));
         assertEquals("https://music.youtube.com/search?q=Never+Gonna+Give+You+Up+Rick+Astley",
                 Music.searchLink(Music.Service.YOUTUBE_MUSIC, it, null));
+        assertEquals("https://www.qobuz.com/us-en/search?q=Never+Gonna+Give+You+Up+Rick+Astley",
+                Music.searchLink(Music.Service.QOBUZ, it, null));
     }
 }

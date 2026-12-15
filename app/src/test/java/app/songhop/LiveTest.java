@@ -38,6 +38,8 @@ public class LiveTest {
                 "1".equals(System.getProperty("songhop.live")));
         opt.spotifyClientId = System.getenv("SPOTIFY_CLIENT_ID");
         opt.spotifyClientSecret = System.getenv("SPOTIFY_CLIENT_SECRET");
+        opt.tidalClientId = System.getenv("TIDAL_CLIENT_ID");
+        opt.tidalClientSecret = System.getenv("TIDAL_CLIENT_SECRET");
     }
 
     private Music.Item read(String url) throws Exception {
@@ -48,7 +50,7 @@ public class LiveTest {
     }
 
     private Music.Result to(Music.Item it, Music.Service s) throws Exception {
-        if (s == Music.Service.DEEZER || s == Music.Service.SPOTIFY) Music.enrich(it);
+        if (s == Music.Service.DEEZER || s == Music.Service.SPOTIFY || s == Music.Service.TIDAL) Music.enrich(it);
         Music.Result r = Music.convert(it, s, opt);
         System.out.println("   => " + s.label + (r.exact ? " [exact] " : " [search] ") + r.url);
         return r;
@@ -126,6 +128,32 @@ public class LiveTest {
                 System.out.println("   !! " + l + " -> " + e);
             }
         }
+    }
+
+    @Test
+    public void tidalWithKey() throws Exception {
+        assumeTrue("no TIDAL key in secrets", opt.tidalClientId != null && !opt.tidalClientId.isEmpty());
+        Music.testTidalKey(opt.tidalClientId, opt.tidalClientSecret);
+        Music.Item it = new Music.Item();
+        it.title = "Never Gonna Give You Up";
+        it.artist = "Rick Astley";
+        it.durationSec = 213;
+        it.isrc = "GBARL9300135";
+        Music.Result r = Music.convert(it, Music.Service.TIDAL, opt);
+        System.out.println("TIDAL isrc -> " + (r.exact ? "[exact] " : "[search] ") + r.url);
+        assertTrue(r.exact);
+        assertTrue(r.url.matches("https://tidal\\.com/browse/track/\\d+"));
+        to(read("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), Music.Service.TIDAL);
+    }
+
+    @Test
+    public void qobuzAlbumPage() throws Exception {
+        Music.Item it = read("https://www.qobuz.com/us-en/album/after-hours-the-weeknd/plh8ylzjzsyob");
+        assertTrue(it.title.toLowerCase(java.util.Locale.ROOT).contains("after hours"));
+        to(it, Music.Service.APPLE_MUSIC);
+        Http.Response r = Http.request("GET", Music.searchLink(Music.Service.QOBUZ, it, opt), null, null, true);
+        System.out.println("Qobuz search -> HTTP " + r.code + " " + r.url);
+        assertTrue(r.code < 400);
     }
 
     @Test

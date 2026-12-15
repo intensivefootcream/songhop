@@ -75,10 +75,11 @@ Matching uses the title, the main artist, the song length and, where Deezer know
 | **Apple Music** | The exact song or album |
 | **Deezer** | The exact song or album (by ISRC when known) |
 | **Spotify** | The exact song **if you add your own Spotify key** (see below). Otherwise a link that opens Spotify's search for the song. |
-| **YouTube Music, YouTube, TIDAL, Amazon Music, SoundCloud** | A link that opens that app's search for the song |
+| **TIDAL** | The exact song **if you add your own free TIDAL key** (see below). Otherwise a TIDAL search. Android app only for now. |
+| **YouTube Music, YouTube, Qobuz, Amazon Music, SoundCloud** | A link that opens that app's search for the song |
 | **Any app (song.link page)** | A web page with a button for every service |
 
-Why not exact everywhere? Those services only hand out song links through developer APIs that need a key. SongHop has no key of its own, on purpose: a shared key would mean a SongHop account with Spotify or Google that could be rate-limited or switched off for everyone.
+Why not exact everywhere? Those services only hand out song links through developer APIs that need a key, and Qobuz gives API keys only to approved partners. SongHop has no key of its own, on purpose: a shared key would mean a SongHop account with Spotify or Google that could be rate-limited or switched off for everyone.
 
 ## Install
 
@@ -118,7 +119,7 @@ Now share a song from Apple Music or Spotify → **SongHop**. The SongHop page o
 | Internet (Android) | To look the song up at the music services | Yes |
 | Internet (iPhone page) | Same, from Safari | Yes |
 
-**Privacy:** no account, no analytics, no ads, no SongHop server. Only the song link and its title and artist are sent, over HTTPS, and only to: Apple's iTunes Search, Deezer's public API, YouTube and SoundCloud's oEmbed, and Spotify's embed page. Your optional Spotify key stays on your device (Android app storage, or the browser's storage for the page) and is only sent to Spotify. On iPhone the page can only get a Spotify song's title, so it shows a few matches with cover art and you tap the right one (or add a Spotify key to skip that).
+**Privacy:** no account, no analytics, no ads, no SongHop server. Only the song link and its title and artist are sent, over HTTPS, and only to: Apple's iTunes Search, Deezer's public API, YouTube and SoundCloud's oEmbed, Spotify's embed page, and the Qobuz web page of a shared Qobuz link. Your optional Spotify and TIDAL keys stay on your device (Android app storage, or the browser's storage for the page) and are only sent to Spotify and TIDAL. On iPhone the page can only get a Spotify song's title, so it shows a few matches with cover art and you tap the right one (or add a Spotify key to skip that).
 
 ## Usage
 
@@ -150,6 +151,20 @@ Needs **Spotify Premium** · about 5 minutes · only once ([why](https://develop
 3. In your new app, open **Settings**. Copy the **Client ID**, then tap **View client secret** and copy it too.
 4. Paste both into SongHop and tap **Save and test**.
 
+### Optional: exact TIDAL links
+
+| | Your friend gets |
+|---|---|
+| **Without a key** (default) | A TIDAL search for the song. One extra tap. |
+| **With your own key** | The exact song. |
+
+**Free** · needs a TIDAL login · about 3 minutes · only once. Open **Optional: exact TIDAL links** in the Android app.
+
+1. Open the [TIDAL developer dashboard](https://developer.tidal.com/dashboard) and log in with your TIDAL account.
+2. Create an app and name it `SongHop`. Only if it asks for a redirect URI: `https://github.com/intensivefootcream/songhop`
+3. Copy the **Client ID** and **Client Secret** it shows.
+4. Paste both into SongHop and tap **Save and test**.
+
 ## Troubleshooting
 
 <details><summary><b>SongHop isn't in the share menu (Android)</b></summary>
@@ -164,12 +179,12 @@ In the Shortcut, tap **ⓘ** and check **Show in Share Sheet** is on. In the sha
 
 <details><summary><b>The page says it couldn't read the link (iPhone)</b></summary>
 
-Short links (like `spotify.link/…`) and TIDAL or Amazon links can't be read inside a browser. Type the song name in the box that appears, or open the song in its app and share again.
+Short links (like `spotify.link/…`) and TIDAL, Amazon or Qobuz track links can't be read inside a browser. Type the song name in the box that appears, or open the song in its app and share again.
 </details>
 
 <details><summary><b>I got a search link, not the exact song</b></summary>
 
-That's expected for Spotify without a key and for YouTube Music, YouTube, TIDAL, Amazon Music and SoundCloud. For Apple Music and Deezer it means no result was close enough (title, artist and length) to be sure, so SongHop chose a search over a wrong song.
+That's expected for Spotify and TIDAL without a key and for YouTube Music, YouTube, Qobuz, Amazon Music and SoundCloud. For Apple Music and Deezer it means no result was close enough (title, artist and length) to be sure, so SongHop chose a search over a wrong song.
 </details>
 
 <details><summary><b>"Couldn't reach the music service"</b></summary>
@@ -232,7 +247,7 @@ SONGHOP_LIVE=1 node web/test/node-test.js  # real services
 | Android 10 to 15 | Builds and installs on API 29+; share flow built for phones, tablets and DeX windows |
 | Samsung Galaxy Tab S11 Ultra | Main test device; **not yet tried on it at release time** |
 | iPhone / iPad | Page tested in headless Chrome at phone and tablet sizes with test data; converter tested in Node against live services; **not yet tried in Safari on a real iPhone** |
-| Converter, live | Checked on every push in GitHub Actions: Spotify, Apple Music, YouTube, YouTube Music, Deezer and TIDAL links |
+| Converter, live | Checked on every push in GitHub Actions: Spotify, Apple Music, YouTube, YouTube Music, Deezer, TIDAL and Qobuz links; exact TIDAL links once a TIDAL key is in the repository secrets |
 
 Music services change their pages and APIs. If a service stops working, the CI live tests show it, and the other services keep working.
 

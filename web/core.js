@@ -13,6 +13,7 @@ const SERVICES = [
   { id: "youtube", label: "YouTube" },
   { id: "deezer", label: "Deezer" },
   { id: "tidal", label: "TIDAL" },
+  { id: "qobuz", label: "Qobuz" },
   { id: "amazon", label: "Amazon Music" },
   { id: "soundcloud", label: "SoundCloud" },
   { id: "universal", label: "Any app (song.link page)" },
@@ -40,6 +41,7 @@ const P = {
   deezer: /https?:\/\/(?:www\.)?deezer\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(track|album|playlist|artist)\/(\d+)/i,
   youtube: /https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i,
   tidal: /https?:\/\/(?:www\.|listen\.)?tidal\.com\/(?:browse\/)?(track|album|playlist|artist)\/(\d+)/i,
+  qobuz: /https?:\/\/(?:www\.|open\.|play\.)?qobuz\.com\/(?:[a-z]{2}-[a-z]{2}\/)?(track|album|playlist|artist|interpreter|label)\/(?:([^/?#]+)\/)?([A-Za-z0-9]+)(?=[/?#]|$)/i,
   soundcloud: /https?:\/\/(?:www\.|m\.)?soundcloud\.com\/([^/?#]+)\/(sets\/)?([^/?#]+)/i,
   amazon: /https?:\/\/music\.amazon\.[a-z.]+\/(albums|tracks)\/([A-Z0-9]+)(?:[^#]*[?&]trackAsin=([A-Z0-9]+))?/i,
 };
@@ -95,6 +97,15 @@ function identify(url) {
     it.sourceUrl = `https://tidal.com/browse/${kind}/${it.sourceId}`;
     return it;
   }
+  if ((m = url.match(P.qobuz))) {
+    it.source = "qobuz";
+    const kind = m[1].toLowerCase();
+    if (kind !== "track" && kind !== "album") return it;
+    it.album = kind === "album";
+    it.sourceId = m[3];
+    it.sourceUrl = m[0];
+    return it;
+  }
   if ((m = url.match(P.amazon))) {
     it.source = "amazon";
     it.album = !m[3] && m[1].toLowerCase() === "albums";
@@ -140,6 +151,7 @@ async function read(http, shared, opt) {
     case "deezer": await readDeezer(http, it); break;
     case "youtube": case "ytmusic": await readYouTube(http, it); break;
     case "soundcloud": await readSoundCloud(http, it); break;
+    case "qobuz": await readQobuz(http, it); break;
     default: readGenericPage(it, await getText(http, it.sourceUrl));
   }
   if (!it.title) throw new Error(`Couldn't read the song name from ${LABEL[it.source]}.`);
@@ -147,7 +159,7 @@ async function read(http, shared, opt) {
 }
 
 function findKnownLink(body) {
-  const re = /https?:\\?\/\\?\/(?:open\.spotify\.com|music\.apple\.com|www\.deezer\.com|music\.youtube\.com|www\.youtube\.com|tidal\.com)[^"'\s<>]+/g;
+  const re = /https?:\\?\/\\?\/(?:open\.spotify\.com|music\.apple\.com|www\.deezer\.com|music\.youtube\.com|www\.youtube\.com|tidal\.com|open\.qobuz\.com)[^"'\s<>]+/g;
   let m;
   while ((m = re.exec(body))) {
     const u = m[0].replace(/\\\//g, "/");
@@ -306,10 +318,32 @@ async function readSoundCloud(http, it) {
   if (it.album) it.albumName = title;
 }
 
+// Qobuz has no public API: read the page, else use the name in the link (".../album/after-hours-the-weeknd/id").
+async function readQobuz(http, it) {
+  try {
+    const html = await getText(http, it.sourceUrl);
+    readGenericPage(it, html);
+    // Title is "After Hours (Deluxe), The Weeknd - Qobuz (United States)";
+    // the description says "... download After Hours (Deluxe) by The Weeknd."
+    const d = meta(html, "og:description").match(/(?:download|stream) (.+?) by (.+?)\.(?:\s|$)/);
+    if (d) { it.title = d[1].trim(); it.artist = d[2].trim(); }
+    else if (!it.artist && it.title.lastIndexOf(", ") > 0) {
+      const c = it.title.lastIndexOf(", ");
+      it.artist = it.title.slice(c + 2).trim();
+      it.title = it.title.slice(0, c).trim();
+    }
+  } catch (e) { /* browsers can't read it */ }
+  if (/^\s*$|^qobuz(\s|:|$)/i.test(it.title || "")) it.title = "";
+  if (!it.title) {
+    const m = it.sourceUrl.match(P.qobuz);
+    if (m && m[2]) { it.title = m[2].replace(/-/g, " ").trim(); it.artist = ""; }
+  }
+}
+
 function readGenericPage(it, html) {
   let title = meta(html, "og:title") || tag(html, "title");
   let artist = meta(html, "music:musician_description") || meta(html, "twitter:audio:artist_name");
-  title = title.replace(/\s*(\||on) (TIDAL|Amazon Music|Spotify|Deezer).*$/, "").trim();
+  title = title.replace(/\s*(\||-|on) (TIDAL|Amazon Music|Spotify|Deezer|Qobuz)\b.*$/, "").trim();
   const by = title.match(/^(.*) by (.*)$/);
   if (!artist && by) { title = by[1].trim(); artist = by[2].trim(); }
   const dash = title.indexOf(" - ");
@@ -334,6 +368,7 @@ async function convert(http, it, target, opt) {
     if (target === "apple") found = await findApple(http, it, opt);
     else if (target === "deezer") found = await findDeezer(http, it);
     else if (target === "spotify") found = await findSpotify(http, it, opt);
+    else if (target === "tidal") found = await findTidal(http, it, opt);
   } catch (e) {
     found = null;
   }
@@ -367,6 +402,7 @@ function searchLink(s, it, opt) {
     case "tidal": return "https://listen.tidal.com/search?q=" + plus;
     case "amazon": return "https://music.amazon.com/search/" + e;
     case "soundcloud": return "https://soundcloud.com/search?q=" + plus;
+    case "qobuz": return "https://www.qobuz.com/us-en/search?q=" + plus;
     default: return it.sourceUrl;
   }
 }
@@ -483,6 +519,66 @@ async function spotifyToken(http, id, secret) {
   return j.access_token;
 }
 
+// Exact TIDAL link with the user's own free TIDAL developer key: songs by ISRC, albums by barcode,
+// else a title search that must match the title and the length (the answer has no artist).
+const TIDAL_API = "https://openapi.tidal.com/v2/";
+
+async function findTidal(http, it, opt) {
+  if (!opt.tidalClientId || !opt.tidalClientSecret) return null;
+  const id = opt.tidalClientId.trim();
+  const token = await tidalToken(http, id, opt.tidalClientSecret.trim());
+  const cc = (/^[a-z]{2}$/.test(opt.country || "") ? opt.country : "us").toUpperCase();
+  const get = async (path) => {
+    const r = await http.get(TIDAL_API + path, { Authorization: "Bearer " + token, Accept: "application/vnd.api+json" });
+    if (r.status === 401) { delete tokenCache["tidal:" + id]; throw new Error("TIDAL rejected the key."); }
+    if (r.status >= 400) return null;
+    try { return JSON.parse(r.body); } catch (e) { return null; }
+  };
+  const firstId = (res) => {
+    if (!res) return null;
+    const d = Array.isArray(res.data) ? res.data[0] : res.data;
+    return d && d.id ? String(d.id) : null;
+  };
+  if (!it.album && it.isrc) {
+    const tid = firstId(await get(`tracks?countryCode=${cc}&filter%5Bisrc%5D=${encodeURIComponent(it.isrc)}`));
+    if (tid) return "https://tidal.com/browse/track/" + tid;
+  }
+  if (it.album && it.upc) {
+    const aid = firstId(await get(`albums?countryCode=${cc}&filter%5BbarcodeId%5D=${encodeURIComponent(it.upc)}`));
+    if (aid) return "https://tidal.com/browse/album/" + aid;
+  }
+  if (it.album || !it.durationSec) return null;
+  const q = (cleanTitle(it.title) + (it.artist ? " " + primaryArtist(it.artist) : "")).trim();
+  const res = await get(`searchResults/${encodeURIComponent(q)}?countryCode=${cc}&include=tracks`);
+  for (const x of (res && res.included) || []) {
+    if (!x || x.type !== "tracks" || !x.attributes) continue;
+    const d = isoSeconds(x.attributes.duration);
+    const same = similarity(norm(cleanTitle(it.title)), norm(cleanTitle(x.attributes.title || ""))) > 0.92;
+    if (same && d > 0 && Math.abs(d - it.durationSec) <= 2) return "https://tidal.com/browse/track/" + x.id;
+  }
+  return null;
+}
+
+// "PT3M20S" -> 200
+function isoSeconds(iso) {
+  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)(?:\.\d+)?S)?$/.exec(iso || "");
+  return m ? (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0)) : 0;
+}
+
+async function tidalToken(http, id, secret) {
+  const c = tokenCache["tidal:" + id];
+  if (c && c.exp > Date.now()) return c.token;
+  const r = await http.post("https://auth.tidal.com/v1/oauth2/token", "grant_type=client_credentials&client_id=" + encodeURIComponent(id), {
+    Authorization: "Basic " + http.base64(id + ":" + secret),
+    "Content-Type": "application/x-www-form-urlencoded",
+  });
+  if (r.status !== 200) throw new Error("TIDAL didn't accept the Client ID and secret.");
+  const j = JSON.parse(r.body);
+  if (!j.access_token) throw new Error("TIDAL didn't send a token.");
+  tokenCache["tidal:" + id] = { token: j.access_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000 };
+  return j.access_token;
+}
+
 // ----------------------------------------------------------------- matching
 
 const THRESHOLD = 0.72;
@@ -566,6 +662,6 @@ function display(it) {
   return it.artist ? `${it.title} – ${it.artist}` : it.title;
 }
 
-const engine = { candidates, spotifyToken, LABEL, jsonString, findUrl, identify, read, convert, enrich, searchLink, score, cleanTitle, primaryArtist, norm, similarity, meta, unescapeHtml, display, SERVICES, THRESHOLD, NotMusic };
+const engine = { candidates, spotifyToken, tidalToken, isoSeconds, LABEL, jsonString, findUrl, identify, read, convert, enrich, searchLink, score, cleanTitle, primaryArtist, norm, similarity, meta, unescapeHtml, display, SERVICES, THRESHOLD, NotMusic };
 if (typeof module !== "undefined") module.exports = engine;
 

@@ -72,12 +72,30 @@ final class Prefs {
         p.edit().putString("sp_id", id.trim()).putString("sp_secret", secret.trim()).apply();
     }
 
+    String tidalId() {
+        return p.getString("td_id", "");
+    }
+
+    String tidalSecret() {
+        return p.getString("td_secret", "");
+    }
+
+    void setTidal(String id, String secret) {
+        p.edit().putString("td_id", id.trim()).putString("td_secret", secret.trim()).apply();
+    }
+
+    boolean hasTidalKey() {
+        return !tidalId().isEmpty() && !tidalSecret().isEmpty();
+    }
+
     Music.Options options() {
         Music.Options o = new Music.Options();
         String cc = Locale.getDefault().getCountry().toLowerCase(Locale.ROOT);
         o.country = cc.length() == 2 ? cc : "us";
         o.spotifyClientId = spotifyId();
         o.spotifyClientSecret = spotifySecret();
+        o.tidalClientId = tidalId();
+        o.tidalClientSecret = tidalSecret();
         return o;
     }
 

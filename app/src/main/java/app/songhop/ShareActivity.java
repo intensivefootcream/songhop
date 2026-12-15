@@ -103,7 +103,8 @@ public class ShareActivity extends Activity {
             try {
                 Music.Item it = reading.get();
                 if (target == Music.Service.DEEZER
-                        || (target == Music.Service.SPOTIFY && prefs.hasSpotifyKey())) {
+                        || (target == Music.Service.SPOTIFY && prefs.hasSpotifyKey())
+                        || (target == Music.Service.TIDAL && prefs.hasTidalKey())) {
                     Music.enrich(it);
                 }
                 Music.Result r = Music.convert(it, target, opt);

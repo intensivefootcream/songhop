@@ -34,6 +34,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     static final String SPOTIFY_REDIRECT = "https://github.com/intensivefootcream/songhop";
     private static final String SPOTIFY_DASHBOARD = "https://developer.spotify.com/dashboard";
+    private static final String TIDAL_DASHBOARD = "https://developer.tidal.com/dashboard";
     private static final int ACCENT = 0xFFFF5A7A;
     private static final int GOOD = 0xFF2E9E5B;
 
@@ -41,6 +42,7 @@ public class MainActivity extends Activity {
     private LinearLayout col;
     private EditText input;
     private TextView spotifyBadge;
+    private TextView tidalBadge;
     private float dp;
     private boolean night;
 
@@ -69,6 +71,7 @@ public class MainActivity extends Activity {
         whatTheyGet();
         settings();
         spotify();
+        tidal();
         pasteSection();
         footer();
     }
@@ -218,6 +221,58 @@ public class MainActivity extends Activity {
         col.addView(c, matchWrap(px(16)));
     }
 
+    private void tidal() {
+        LinearLayout body = vcol();
+
+        LinearLayout compare = hrow();
+        compare.addView(compareBox(R.string.sp_without_title, R.string.td_without_body, false), weight());
+        View gap = new View(this);
+        compare.addView(gap, new LinearLayout.LayoutParams(px(10), 1));
+        compare.addView(compareBox(R.string.sp_with_title, R.string.sp_with_body, true), weight());
+        body.addView(compare, matchWrap(px(4)));
+        TextView needs = text(getString(R.string.td_needs), 14, false);
+        needs.setAlpha(0.8f);
+        needs.setPadding(0, px(10), 0, 0);
+        body.addView(needs);
+
+        body.addView(stepTitle(1, R.string.td_step1));
+        Button open = button(R.string.sp_open_dashboard);
+        open.setOnClickListener(v -> open(TIDAL_DASHBOARD));
+        body.addView(open, buttonParams());
+
+        body.addView(stepTitle(2, R.string.td_step2));
+        body.addView(copyRow(getString(R.string.app_name)));
+        body.addView(fieldLabel(R.string.td_redirect));
+        body.addView(copyRow(SPOTIFY_REDIRECT));
+
+        body.addView(stepTitle(3, R.string.td_step3));
+
+        body.addView(stepTitle(4, R.string.sp_step4));
+        EditText id = new EditText(this);
+        id.setHint(R.string.client_id);
+        id.setSingleLine(true);
+        id.setText(prefs.tidalId());
+        body.addView(pasteRow(id));
+        EditText secret = new EditText(this);
+        secret.setHint(R.string.client_secret);
+        secret.setSingleLine(true);
+        secret.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        secret.setText(prefs.tidalSecret());
+        body.addView(pasteRow(secret));
+        Button test = button(R.string.save_test);
+        test.setOnClickListener(v -> saveTidal(id.getText().toString(), secret.getText().toString()));
+        body.addView(test, buttonParams());
+        TextView privacy = text(getString(R.string.td_privacy), 13, false);
+        privacy.setAlpha(0.7f);
+        body.addView(privacy);
+
+        tidalBadge = new TextView(this);
+        updateTidalBadge();
+        LinearLayout c = card();
+        c.addView(expander(getString(R.string.tidal_title), tidalBadge, body, false));
+        col.addView(c, matchWrap(px(12)));
+    }
+
     private void pasteSection() {
         LinearLayout body = vcol();
         TextView note = text(getString(R.string.paste_note), 14, false);
@@ -281,6 +336,32 @@ public class MainActivity extends Activity {
             String m = msg;
             h.post(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
         }).start();
+    }
+
+    private void saveTidal(String id, String secret) {
+        prefs.setTidal(id, secret);
+        updateTidalBadge();
+        if (id.trim().isEmpty() && secret.trim().isEmpty()) {
+            Toast.makeText(this, R.string.tidal_cleared, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Handler h = new Handler(Looper.getMainLooper());
+        new Thread(() -> {
+            String msg;
+            try {
+                Music.testTidalKey(id, secret);
+                msg = getString(R.string.tidal_ok);
+            } catch (Exception e) {
+                msg = getString(R.string.spotify_bad, e.getMessage());
+            }
+            String m = msg;
+            h.post(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
+        }).start();
+    }
+
+    private void updateTidalBadge() {
+        boolean on = prefs.hasTidalKey();
+        pill(tidalBadge, getString(on ? R.string.badge_on : R.string.badge_off), on ? GOOD : 0xFF8A8494);
     }
 
     private void updateSpotifyBadge() {

@@ -38,6 +38,7 @@ public final class Music {
         YOUTUBE("youtube", "YouTube"),
         DEEZER("deezer", "Deezer"),
         TIDAL("tidal", "TIDAL"),
+        QOBUZ("qobuz", "Qobuz"),
         AMAZON_MUSIC("amazon", "Amazon Music"),
         SOUNDCLOUD("soundcloud", "SoundCloud"),
         UNIVERSAL("universal", "Any app (song.link page)");
@@ -88,6 +89,8 @@ public final class Music {
         public String country = "us";
         public String spotifyClientId;
         public String spotifyClientSecret;
+        public String tidalClientId;
+        public String tidalClientSecret;
     }
 
     public static final class NotMusicException extends IOException {
@@ -129,6 +132,10 @@ public final class Music {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern P_TIDAL = Pattern.compile(
             "https?://(?:www\\.|listen\\.)?tidal\\.com/(?:browse/)?(track|album|playlist|artist)/(\\d+)",
+            Pattern.CASE_INSENSITIVE);
+    /** open.qobuz.com/track/123, play.qobuz.com/album/abc, www.qobuz.com/us-en/album/name-artist/abc */
+    private static final Pattern P_QOBUZ = Pattern.compile(
+            "https?://(?:www\\.|open\\.|play\\.)?qobuz\\.com/(?:[a-z]{2}-[a-z]{2}/)?(track|album|playlist|artist|interpreter|label)/(?:([^/?#]+)/)?([A-Za-z0-9]+)(?=[/?#]|$)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern P_SOUNDCLOUD = Pattern.compile(
             "https?://(?:www\\.|m\\.)?soundcloud\\.com/([^/?#]+)/(sets/)?([^/?#]+)",
@@ -200,6 +207,15 @@ public final class Music {
             it.sourceUrl = "https://tidal.com/browse/" + kind + "/" + it.sourceId;
             return it;
         }
+        if ((m = P_QOBUZ.matcher(url)).find()) {
+            it.source = Service.QOBUZ;
+            String kind = m.group(1).toLowerCase(Locale.ROOT);
+            if (!kind.equals("track") && !kind.equals("album")) return unsupported(it);
+            it.album = kind.equals("album");
+            it.sourceId = m.group(3);
+            it.sourceUrl = m.group();
+            return it;
+        }
         if ((m = P_AMAZON.matcher(url)).find()) {
             it.source = Service.AMAZON_MUSIC;
             String track = m.group(3);
@@ -266,6 +282,7 @@ public final class Music {
             case YOUTUBE:
             case YOUTUBE_MUSIC: readYouTube(it); break;
             case SOUNDCLOUD: readSoundCloud(it); break;
+            case QOBUZ: readQobuz(it); break;
             default: readGenericPage(it, Http.get(it.sourceUrl)); break;
         }
         if (it.title.isEmpty()) throw new IOException("Couldn't read the song name from " + it.source.label + ".");
@@ -273,7 +290,7 @@ public final class Music {
     }
 
     private static final Pattern P_ANY_KNOWN = Pattern.compile(
-            "https?:\\\\?/\\\\?/(?:open\\.spotify\\.com|music\\.apple\\.com|www\\.deezer\\.com|music\\.youtube\\.com|www\\.youtube\\.com|tidal\\.com)[^\"'\\s<>]+");
+            "https?:\\\\?/\\\\?/(?:open\\.spotify\\.com|music\\.apple\\.com|www\\.deezer\\.com|music\\.youtube\\.com|www\\.youtube\\.com|tidal\\.com|open\\.qobuz\\.com)[^\"'\\s<>]+");
 
     private static String findKnownLink(String body) {
         Matcher m = P_ANY_KNOWN.matcher(body);
@@ -413,6 +430,41 @@ public final class Music {
         if (it.album) it.albumName = title;
     }
 
+    /** Qobuz has no public API: read the page, else use the name in the link (".../album/after-hours-the-weeknd/id"). */
+    private static void readQobuz(Item it) {
+        try {
+            String html = Http.get(it.sourceUrl);
+            readGenericPage(it, html);
+            // Title is "After Hours (Deluxe), The Weeknd - Qobuz (United States)";
+            // the description says "... download After Hours (Deluxe) by The Weeknd."
+            Matcher d = P_QOBUZ_DESC.matcher(meta(html, "og:description"));
+            if (d.find()) {
+                it.title = d.group(1).trim();
+                it.artist = d.group(2).trim();
+            } else if (it.artist.isEmpty() && it.title.lastIndexOf(", ") > 0) {
+                int c = it.title.lastIndexOf(", ");
+                it.artist = it.title.substring(c + 2).trim();
+                it.title = it.title.substring(0, c).trim();
+            }
+        } catch (IOException ignored) {
+        }
+        if (looksLikeSiteName(it.title)) it.title = "";
+        if (it.title.isEmpty()) {
+            Matcher m = P_QOBUZ.matcher(it.sourceUrl);
+            if (m.find() && m.group(2) != null) {
+                it.title = m.group(2).replace('-', ' ').trim();
+                it.artist = "";
+            }
+        }
+    }
+
+    private static final Pattern P_QOBUZ_DESC = Pattern.compile("(?:download|stream) (.+?) by (.+?)\\.(?:\\s|$)");
+
+    private static boolean looksLikeSiteName(String t) {
+        String n = t.trim().toLowerCase(Locale.ROOT);
+        return n.isEmpty() || n.equals("qobuz") || n.startsWith("qobuz ") || n.startsWith("qobuz:");
+    }
+
     /** Last resort for TIDAL, Amazon and unknown pages: the page's own metadata. */
     private static void readGenericPage(Item it, String html) {
         if (html == null) return;
@@ -420,7 +472,7 @@ public final class Music {
         if (title.isEmpty()) title = tag(html, "title");
         String artist = meta(html, "music:musician_description");
         if (artist.isEmpty()) artist = meta(html, "twitter:audio:artist_name");
-        title = title.replaceFirst("\\s*(\\||on) (TIDAL|Amazon Music|Spotify|Deezer).*$", "").trim();
+        title = title.replaceFirst("\\s*(\\||-|on) (TIDAL|Amazon Music|Spotify|Deezer|Qobuz)\\b.*$", "").trim();
         Matcher by = Pattern.compile("^(.*) by (.*)$").matcher(title);
         if (artist.isEmpty() && by.find()) {
             title = by.group(1).trim();
@@ -457,6 +509,7 @@ public final class Music {
                 case APPLE_MUSIC: found = findApple(it, opt); break;
                 case DEEZER: found = findDeezer(it); break;
                 case SPOTIFY: found = findSpotify(it, opt); break;
+                case TIDAL: found = findTidal(it, opt); break;
                 default: break;
             }
         } catch (IOException e) {
@@ -501,6 +554,7 @@ public final class Music {
             case TIDAL: return "https://listen.tidal.com/search?q=" + Http.enc(q);
             case AMAZON_MUSIC: return "https://music.amazon.com/search/" + Http.encPath(q);
             case SOUNDCLOUD: return "https://soundcloud.com/search?q=" + Http.enc(q);
+            case QOBUZ: return "https://www.qobuz.com/us-en/search?q=" + Http.enc(q);
             default: return it.sourceUrl;
         }
     }
@@ -663,6 +717,105 @@ public final class Music {
         TOKEN_CACHE.remove(id == null ? "" : id.trim());
         if (isBlank(id) || isBlank(secret)) throw new IOException("Fill in both fields.");
         spotifyToken(id.trim(), secret.trim());
+    }
+
+    // -------------------------------------------------------------------- TIDAL
+
+    private static final String TIDAL_API = "https://openapi.tidal.com/v2/";
+
+    /**
+     * Exact TIDAL link with the user's own free TIDAL developer key: songs by their ISRC code,
+     * albums by their barcode, else a title search that must match the title and the length.
+     */
+    private static String findTidal(Item it, Options opt) throws IOException {
+        if (opt == null || isBlank(opt.tidalClientId) || isBlank(opt.tidalClientSecret)) return null;
+        String token = tidalToken(opt.tidalClientId.trim(), opt.tidalClientSecret.trim());
+        String cc = (opt.country != null && opt.country.matches("[a-z]{2}") ? opt.country : "us").toUpperCase(Locale.ROOT);
+        String kind = it.album ? "album" : "track";
+        if (!it.album && it.isrc != null) {
+            String id = firstId(tidalGet(token, "tracks?countryCode=" + cc + "&filter%5Bisrc%5D=" + Http.enc(it.isrc)));
+            if (id != null) return "https://tidal.com/browse/track/" + id;
+        }
+        if (it.album && it.upc != null) {
+            String id = firstId(tidalGet(token, "albums?countryCode=" + cc + "&filter%5BbarcodeId%5D=" + Http.enc(it.upc)));
+            if (id != null) return "https://tidal.com/browse/album/" + id;
+        }
+        if (it.album || it.durationSec == 0) return null;
+        // No code: search, and only accept the same title with the same length (artist isn't in the answer).
+        String q = cleanTitle(it.title) + (it.artist.isEmpty() ? "" : " " + primaryArtist(it.artist));
+        JSONObject res = tidalGet(token, "searchResults/" + Http.encPath(q.trim()) + "?countryCode=" + cc + "&include=tracks");
+        JSONArray inc = res == null ? null : res.optJSONArray("included");
+        if (inc == null) return null;
+        for (int i = 0; i < inc.length(); i++) {
+            JSONObject x = inc.optJSONObject(i);
+            if (x == null || !"tracks".equals(x.optString("type"))) continue;
+            JSONObject a = x.optJSONObject("attributes");
+            if (a == null) continue;
+            int d = isoSeconds(a.optString("duration", ""));
+            boolean sameTitle = similarity(norm(cleanTitle(it.title)), norm(cleanTitle(a.optString("title", "")))) > 0.92;
+            if (sameTitle && d > 0 && Math.abs(d - it.durationSec) <= 2) {
+                return "https://tidal.com/browse/" + kind + "/" + x.optString("id");
+            }
+        }
+        return null;
+    }
+
+    private static JSONObject tidalGet(String token, String path) throws IOException {
+        Map<String, String> h = new HashMap<>();
+        h.put("Authorization", "Bearer " + token);
+        h.put("Accept", "application/vnd.api+json");
+        Http.Response r = Http.request("GET", TIDAL_API + path, null, h, true);
+        if (r.code == 401) {
+            TOKEN_CACHE.clear();
+            throw new IOException("TIDAL rejected the key.");
+        }
+        if (r.code >= 400 || r.body == null) return null;
+        return json(r.body);
+    }
+
+    /** "data" is a list for filters, an object for single items. */
+    private static String firstId(JSONObject res) {
+        if (res == null) return null;
+        JSONArray arr = res.optJSONArray("data");
+        JSONObject first = arr != null ? arr.optJSONObject(0) : res.optJSONObject("data");
+        if (first == null) return null;
+        String id = first.optString("id", "");
+        return id.isEmpty() ? null : id;
+    }
+
+    /** "PT3M20S" -> 200 */
+    static int isoSeconds(String iso) {
+        Matcher m = Pattern.compile("^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)(?:\\.\\d+)?S)?$").matcher(iso == null ? "" : iso);
+        if (!m.find()) return 0;
+        int h = m.group(1) == null ? 0 : Integer.parseInt(m.group(1));
+        int mi = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+        int se = m.group(3) == null ? 0 : Integer.parseInt(m.group(3));
+        return h * 3600 + mi * 60 + se;
+    }
+
+    private static synchronized String tidalToken(String id, String secret) throws IOException {
+        String[] cached = TOKEN_CACHE.get("tidal:" + id);
+        if (cached != null && Long.parseLong(cached[1]) > System.currentTimeMillis()) return cached[0];
+        Map<String, String> h = new HashMap<>();
+        h.put("Authorization", "Basic " + Base64.getEncoder().encodeToString(
+                (id + ":" + secret).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        h.put("Content-Type", "application/x-www-form-urlencoded");
+        Http.Response r = Http.request("POST", "https://auth.tidal.com/v1/oauth2/token",
+                "grant_type=client_credentials&client_id=" + Http.enc(id), h, false);
+        if (r.code != 200) throw new IOException("TIDAL didn't accept the Client ID and secret.");
+        JSONObject j = json(r.body);
+        String tok = j.optString("access_token", "");
+        if (tok.isEmpty()) throw new IOException("TIDAL didn't send a token.");
+        long exp = System.currentTimeMillis() + (j.optInt("expires_in", 3600) - 60) * 1000L;
+        TOKEN_CACHE.put("tidal:" + id, new String[]{tok, Long.toString(exp)});
+        return tok;
+    }
+
+    /** Checks a TIDAL key from the settings screen. */
+    public static void testTidalKey(String id, String secret) throws IOException {
+        TOKEN_CACHE.remove("tidal:" + (id == null ? "" : id.trim()));
+        if (isBlank(id) || isBlank(secret)) throw new IOException("Fill in both fields.");
+        tidalToken(id.trim(), secret.trim());
     }
 
     // ----------------------------------------------------------------- matching

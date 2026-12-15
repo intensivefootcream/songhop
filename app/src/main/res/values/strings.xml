@@ -9,14 +9,14 @@
     <string name="step1">Tap Share on a song</string>
     <string name="step2">Pick SongHop, then your friend\'s app</string>
     <string name="step3">Send the new link</string>
-    <string name="tip_share">Nothing to copy or paste. Start from the Share button in Spotify, Apple Music, YouTube Music, Deezer, TIDAL or SoundCloud.</string>
+    <string name="tip_share">Nothing to copy or paste. Start from the Share button in Spotify, Apple Music, YouTube Music, Deezer, TIDAL, Qobuz or SoundCloud.</string>
 
     <!-- What your friend gets -->
     <string name="get_title">What your friend gets</string>
     <string name="get_exact">The exact song</string>
-    <string name="get_exact_apps">Apple Music · Deezer · Spotify (with the optional key below)</string>
+    <string name="get_exact_apps">Apple Music · Deezer · Spotify and TIDAL (with the optional keys below)</string>
     <string name="get_search">A search for the song</string>
-    <string name="get_search_apps">Spotify (without key) · YouTube Music · YouTube · TIDAL · Amazon Music · SoundCloud</string>
+    <string name="get_search_apps">Spotify and TIDAL (without key) · YouTube Music · YouTube · Qobuz · Amazon Music · SoundCloud</string>
     <string name="get_any">A page with every app</string>
     <string name="get_any_apps">Any app (song.link page)</string>
 
@@ -54,6 +54,18 @@
     <string name="spotify_ok">Spotify key works. Spotify links will now be exact.</string>
     <string name="spotify_bad">Saved, but it didn\'t work: %1$s</string>
     <string name="spotify_cleared">Spotify key removed.</string>
+
+    <!-- Optional TIDAL key -->
+    <string name="tidal_title">Optional: exact TIDAL links</string>
+    <string name="td_without_body">Your friend gets a TIDAL search for the song. One extra tap.</string>
+    <string name="td_needs">Free · needs a TIDAL login · about 3 minutes · only once</string>
+    <string name="td_step1">Open the TIDAL developer dashboard and log in with your TIDAL account</string>
+    <string name="td_step2">Create an app and name it</string>
+    <string name="td_redirect">Only if it asks for a redirect URI</string>
+    <string name="td_step3">Copy the Client ID and the Client Secret it shows</string>
+    <string name="td_privacy">Stays on this phone. Only sent to TIDAL. Clear both fields and save to remove it.</string>
+    <string name="tidal_ok">TIDAL key works. TIDAL links will now be exact.</string>
+    <string name="tidal_cleared">TIDAL key removed.</string>
 
     <!-- Paste -->
     <string name="paste_title">Paste a link instead</string>

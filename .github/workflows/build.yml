@@ -89,6 +89,8 @@ jobs:
           SONGHOP_LIVE: '1'
           SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          TIDAL_CLIENT_ID: ${{ secrets.TIDAL_CLIENT_ID }}
+          TIDAL_CLIENT_SECRET: ${{ secrets.TIDAL_CLIENT_SECRET }}
         run: gradle :app:testReleaseUnitTest --tests 'app.songhop.LiveTest'
       - uses: actions/setup-node@v4
         with:
@@ -97,4 +99,6 @@ jobs:
         if: always()
         env:
           SONGHOP_LIVE: '1'
+          TIDAL_CLIENT_ID: ${{ secrets.TIDAL_CLIENT_ID }}
+          TIDAL_CLIENT_SECRET: ${{ secrets.TIDAL_CLIENT_SECRET }}
         run: node web/test/node-test.js
