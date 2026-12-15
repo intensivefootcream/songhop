@@ -61,10 +61,10 @@ Matching uses the title, the main artist, the song length and, where Deezer know
 
 ## Previews
 
-| Android: pick your friend's app | Android: home screen | Android: optional Spotify key | iPhone/web: pick an app | iPhone/web: share it |
+| Android: pick your friend's app | Android: your friends' apps | Android: make TIDAL or Spotify exact | iPhone/web: pick an app | iPhone/web: share it |
 |---|---|---|---|---|
-| <img src="docs/images/preview-android-picker.png" width="170"> | <img src="docs/images/preview-android-home.png" width="170"> | <img src="docs/images/preview-android-spotify.png" width="170"> | <img src="docs/images/preview-web-choose.png" width="170"> | <img src="docs/images/preview-web-done.png" width="170"> |
-| Shared from Spotify, so Spotify is left out of the list. | The 3 steps, what your friend gets, settings. | 4 steps with Copy and Paste buttons. | Real screenshot of the page. | ✅ exact or 🔍 search, then Share. |
+| <img src="docs/images/preview-android-picker.png" width="170"> | <img src="docs/images/preview-android-home.png" width="170"> | <img src="docs/images/preview-android-exact.png" width="170"> | <img src="docs/images/preview-web-choose.png" width="170"> | <img src="docs/images/preview-web-done.png" width="170"> |
+| Shared from Spotify, so Spotify is left out. ✅ exact · 🔍 search. | Tick the apps you want, see what your friend gets. | Tap **Make exact ›**: 4 steps with Copy and Paste buttons. | Real screenshot of the page. | ✅ exact or 🔍 search, then Share. |
 
 <sub>Android images are previews drawn from the app's real text and layout. The web images are real screenshots (test data).</sub>
 
@@ -75,7 +75,7 @@ Matching uses the title, the main artist, the song length and, where Deezer know
 | **Apple Music** | The exact song or album |
 | **Deezer** | The exact song or album (by ISRC when known) |
 | **Spotify** | The exact song **if you add your own Spotify key** (see below). Otherwise a link that opens Spotify's search for the song. |
-| **TIDAL** | The exact song **if you add your own free TIDAL key** (see below). Otherwise a TIDAL search. Android app only for now. |
+| **TIDAL** | The exact song **if you add your own free TIDAL key** (see below). Otherwise a TIDAL search. |
 | **YouTube Music, YouTube, Qobuz, Amazon Music, SoundCloud** | A link that opens that app's search for the song |
 | **Any app (song.link page)** | A web page with a button for every service |
 
@@ -126,6 +126,7 @@ Now share a song from Apple Music or Spotify → **SongHop**. The SongHop page o
 - **Share → SongHop → pick an app.** The share menu opens again with the new link. You never need to copy or paste the link yourself.
 - **One tap (Android):** set **Send as** to the app your friends use most. The list is skipped from then on. On iPhone, the app you used last is at the top.
 - **Paste a link** only if a music app has no Share button: on Android open *Paste a link instead*, on iPhone open the [SongHop page](https://intensivefootcream.github.io/songhop/) and tap **Paste**.
+- **Shorter list:** in **Your friends' apps**, untick the apps nobody you know uses. ✅/🔍 next to each app shows what your friend gets.
 - **Songs and albums** work. Playlists, artists and podcasts can't be converted between services.
 
 ### Optional: exact Spotify links
@@ -135,7 +136,7 @@ Now share a song from Apple Music or Spotify → **SongHop**. The SongHop page o
 | **Without a key** (default) | A Spotify search for the song. One extra tap. |
 | **With your own key** | The exact song. |
 
-Needs **Spotify Premium** · about 5 minutes · only once ([why](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)). The app walks you through it with copy buttons: open **Optional: exact Spotify links** in the Android app or on the SongHop page.
+Needs **Spotify Premium** · about 5 minutes · only once ([why](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)). The app walks you through it with copy buttons: in **Your friends' apps**, tap **Make exact ›** next to Spotify (Android app or SongHop page).
 
 1. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and log in.
 2. Tap **Create app** and fill in:
@@ -158,7 +159,7 @@ Needs **Spotify Premium** · about 5 minutes · only once ([why](https://develop
 | **Without a key** (default) | A TIDAL search for the song. One extra tap. |
 | **With your own key** | The exact song. |
 
-**Free** · needs a TIDAL login · about 3 minutes · only once. Open **Optional: exact TIDAL links** in the Android app.
+**Free** · needs a TIDAL login · about 3 minutes · only once. In **Your friends' apps**, tap **Make exact ›** next to TIDAL (Android app or SongHop page).
 
 1. Open the [TIDAL developer dashboard](https://developer.tidal.com/dashboard) and log in with your TIDAL account.
 2. Create an app and name it `SongHop`. Only if it asks for a redirect URI: `https://github.com/intensivefootcream/songhop`
