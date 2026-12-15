@@ -11,30 +11,24 @@
     <string name="step3">Send the new link</string>
     <string name="tip_share">Nothing to copy or paste. Start from the Share button in Spotify, Apple Music, YouTube Music, Deezer, TIDAL, Qobuz or SoundCloud.</string>
 
-    <!-- What your friend gets -->
-    <string name="get_title">What your friend gets</string>
-    <string name="get_exact">The exact song</string>
-    <string name="get_exact_apps">Apple Music · Deezer · Spotify and TIDAL (with the optional keys below)</string>
-    <string name="get_search">A search for the song</string>
-    <string name="get_search_apps">Spotify and TIDAL (without key) · YouTube Music · YouTube · Qobuz · Amazon Music · SoundCloud</string>
-    <string name="get_any">A page with every app</string>
-    <string name="get_any_apps">Any app (song.link page)</string>
+    <!-- Your friends' apps -->
+    <string name="apps_title">Your friends\' apps</string>
+    <string name="apps_body">Tick the ones to show when you share.  ✅ the exact song  ·  🔍 opens a search</string>
+    <string name="any_app">Any app (song.link page)</string>
+    <string name="show_in_list">Show %1$s when sharing</string>
+    <string name="chip_exact">✅ Exact</string>
+    <string name="chip_search">🔍 Search</string>
+    <string name="chip_any">🌐 Every app</string>
+    <string name="make_exact">Make exact ›</string>
+    <string name="key_saved">Key saved · Edit</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="target_title">Send as</string>
     <string name="target_body">Pick your friends\' usual app to skip the list.</string>
     <string name="ask_every_time">Ask every time</string>
-    <string name="list_title">Apps shown in the list</string>
 
-    <!-- Optional Spotify key -->
-    <string name="spotify_title">Optional: exact Spotify links</string>
-    <string name="badge_on">On</string>
-    <string name="badge_off">Off</string>
-    <string name="sp_without_title">Without a key</string>
-    <string name="sp_without_body">Your friend gets a Spotify search for the song. One extra tap.</string>
-    <string name="sp_with_title">With a key</string>
-    <string name="sp_with_body">Your friend gets the exact song.</string>
+    <!-- Optional keys for exact links -->
     <string name="sp_needs">Needs Spotify Premium · about 5 minutes · only once</string>
     <string name="sp_step1">Open the Spotify developer dashboard and log in</string>
     <string name="sp_open_dashboard">Open dashboard ↗</string>
@@ -55,9 +49,6 @@
     <string name="spotify_bad">Saved, but it didn\'t work: %1$s</string>
     <string name="spotify_cleared">Spotify key removed.</string>
 
-    <!-- Optional TIDAL key -->
-    <string name="tidal_title">Optional: exact TIDAL links</string>
-    <string name="td_without_body">Your friend gets a TIDAL search for the song. One extra tap.</string>
     <string name="td_needs">Free · needs a TIDAL login · about 3 minutes · only once</string>
     <string name="td_step1">Open the TIDAL developer dashboard and log in with your TIDAL account</string>
     <string name="td_step2">Create an app and name it</string>

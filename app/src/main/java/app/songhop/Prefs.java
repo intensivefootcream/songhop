@@ -88,6 +88,38 @@ final class Prefs {
         return !tidalId().isEmpty() && !tidalSecret().isEmpty();
     }
 
+    boolean hasKey(Music.Service s) {
+        return s == Music.Service.SPOTIFY ? hasSpotifyKey() : s == Music.Service.TIDAL && hasTidalKey();
+    }
+
+    /** What a friend gets: true = the exact song, false = a search, null = a page with every app. */
+    Boolean exact(Music.Service s) {
+        switch (s) {
+            case APPLE_MUSIC:
+            case DEEZER: return true;
+            case SPOTIFY:
+            case TIDAL: return hasKey(s);
+            case UNIVERSAL: return null;
+            default: return false;
+        }
+    }
+
+    /** The same colours as the web page. */
+    static int color(Music.Service s) {
+        switch (s) {
+            case SPOTIFY: return 0xFF1DB954;
+            case APPLE_MUSIC: return 0xFFFA2D48;
+            case YOUTUBE_MUSIC: return 0xFFFF0000;
+            case YOUTUBE: return 0xFFFF3D3D;
+            case DEEZER: return 0xFFA238FF;
+            case TIDAL: return 0xFF7F8C99;
+            case QOBUZ: return 0xFF3B82F6;
+            case AMAZON_MUSIC: return 0xFF25D1DA;
+            case SOUNDCLOUD: return 0xFFFF5500;
+            default: return 0xFFFF5A7A;
+        }
+    }
+
     Music.Options options() {
         Music.Options o = new Music.Options();
         String cc = Locale.getDefault().getCountry().toLowerCase(Locale.ROOT);

@@ -64,7 +64,12 @@ public class ShareActivity extends Activity {
         Music.Service source = quick == null ? null : quick.source;
         List<Music.Service> choices = prefs.choices(source);
         String[] labels = new String[choices.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = choices.get(i).label;
+        for (int i = 0; i < labels.length; i++) {
+            Music.Service s = choices.get(i);
+            Boolean exact = prefs.exact(s);
+            String mark = exact == null ? "🌐" : exact ? "✅" : "🔍";
+            labels[i] = mark + "  " + (s == Music.Service.UNIVERSAL ? getString(R.string.any_app) : s.label);
+        }
         dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.send_as)
                 .setItems(labels, (d, which) -> {

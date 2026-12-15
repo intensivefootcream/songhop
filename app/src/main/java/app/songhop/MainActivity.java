@@ -30,7 +30,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** The home screen: a visual guide, settings and the optional Spotify key. Built in code, no layouts. */
+/** The home screen: a visual guide, your friends' apps (with optional keys for exact links) and settings. Built in code. */
 public class MainActivity extends Activity {
     static final String SPOTIFY_REDIRECT = "https://github.com/intensivefootcream/songhop";
     private static final String SPOTIFY_DASHBOARD = "https://developer.spotify.com/dashboard";
@@ -41,8 +41,6 @@ public class MainActivity extends Activity {
     private Prefs prefs;
     private LinearLayout col;
     private EditText input;
-    private TextView spotifyBadge;
-    private TextView tidalBadge;
     private float dp;
     private boolean night;
 
@@ -68,10 +66,8 @@ public class MainActivity extends Activity {
 
         header();
         howItWorks();
-        whatTheyGet();
+        friendsApps();
         settings();
-        spotify();
-        tidal();
         pasteSection();
         footer();
     }
@@ -106,15 +102,6 @@ public class MainActivity extends Activity {
         callout("💡", R.string.tip_share, ACCENT);
     }
 
-    private void whatTheyGet() {
-        heading(R.string.get_title);
-        LinearLayout c = card();
-        c.addView(getRow("✅", R.string.get_exact, R.string.get_exact_apps));
-        c.addView(getRow("🔍", R.string.get_search, R.string.get_search_apps));
-        c.addView(getRow("🌐", R.string.get_any, R.string.get_any_apps));
-        col.addView(c, matchWrap(px(8)));
-    }
-
     private void settings() {
         heading(R.string.settings_title);
         LinearLayout c = card();
@@ -141,43 +128,97 @@ public class MainActivity extends Activity {
         });
         spinner.setMinimumHeight(px(52));
         c.addView(spinner, matchWrap(0));
-
-        LinearLayout list = vcol();
-        for (Music.Service s : Music.Service.values()) {
-            CheckBox cb = new CheckBox(this);
-            cb.setText(s.label);
-            cb.setTextSize(16);
-            cb.setMinHeight(px(48));
-            cb.setChecked(prefs.shown(s));
-            cb.setOnCheckedChangeListener((b, on) -> prefs.setShown(s, on));
-            list.addView(cb);
-        }
-        c.addView(expander(getString(R.string.list_title), null, list, false));
         col.addView(c, matchWrap(px(8)));
     }
 
-    private void spotify() {
-        LinearLayout body = vcol();
+    /** One row per app: tick to show it in the share list, see what your friend gets, make it exact. */
+    private void friendsApps() {
+        heading(R.string.apps_title);
+        TextView sub = text(getString(R.string.apps_body), 14, false);
+        sub.setAlpha(0.8f);
+        sub.setPadding(0, 0, 0, px(8));
+        col.addView(sub);
+        LinearLayout c = card();
+        Music.Service[] all = Music.Service.values();
+        for (int i = 0; i < all.length; i++) {
+            if (i > 0) {
+                View line = new View(this);
+                line.setBackgroundColor(night ? 0x22FFFFFF : 0x14000000);
+                c.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(1) / 2)));
+            }
+            c.addView(appRow(all[i]));
+        }
+        col.addView(c);
+    }
 
-        // With vs without, side by side.
-        LinearLayout compare = hrow();
-        compare.addView(compareBox(R.string.sp_without_title, R.string.sp_without_body, false), weight());
-        View gap = new View(this);
-        compare.addView(gap, new LinearLayout.LayoutParams(px(10), 1));
-        compare.addView(compareBox(R.string.sp_with_title, R.string.sp_with_body, true), weight());
-        body.addView(compare, matchWrap(px(4)));
+    private View appRow(Music.Service s) {
+        LinearLayout box = vcol();
+        LinearLayout row = hrow();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(px(56));
+
+        CheckBox cb = new CheckBox(this);
+        cb.setChecked(prefs.shown(s));
+        cb.setContentDescription(getString(R.string.show_in_list, s.label));
+        cb.setOnCheckedChangeListener((b, on) -> prefs.setShown(s, on));
+        row.addView(cb);
+
+        View dot = new View(this);
+        dot.setBackground(rounded(Prefs.color(s), 6));
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(px(12), px(12));
+        dl.setMargins(px(2), 0, px(10), 0);
+        row.addView(dot, dl);
+
+        LinearLayout names = vcol();
+        names.setPadding(0, px(6), 0, px(6));
+        names.addView(text(s == Music.Service.UNIVERSAL ? getString(R.string.any_app) : s.label, 16, true));
+        row.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView chip = new TextView(this);
+        row.addView(chip);
+        box.addView(row);
+
+        if (s == Music.Service.SPOTIFY || s == Music.Service.TIDAL) {
+            TextView make = new TextView(this);
+            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            ml.setMargins(0, px(4), 0, 0);
+            names.addView(make, ml);
+            Runnable refresh = () -> {
+                setChip(chip, s);
+                boolean on = prefs.hasKey(s);
+                outlinedPill(make, getString(on ? R.string.key_saved : R.string.make_exact), on ? 0xFF8A8494 : ACCENT);
+            };
+            View panel = s == Music.Service.SPOTIFY ? spotifyPanel(refresh) : tidalPanel(refresh);
+            panel.setVisibility(View.GONE);
+            make.setOnClickListener(v -> panel.setVisibility(panel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+            box.addView(panel);
+            refresh.run();
+        } else {
+            setChip(chip, s);
+        }
+        return box;
+    }
+
+    private void setChip(TextView chip, Music.Service s) {
+        Boolean exact = prefs.exact(s);
+        if (exact == null) pill(chip, getString(R.string.chip_any), ACCENT);
+        else if (exact) pill(chip, getString(R.string.chip_exact), GOOD);
+        else pill(chip, getString(R.string.chip_search), 0xFF8A8494);
+    }
+
+    private View spotifyPanel(Runnable onSaved) {
+        LinearLayout body = vcol();
+        body.setPadding(px(4), 0, 0, px(14));
         TextView needs = text(getString(R.string.sp_needs), 14, false);
         needs.setAlpha(0.8f);
-        needs.setPadding(0, px(10), 0, 0);
         body.addView(needs);
 
-        // Step 1
         body.addView(stepTitle(1, R.string.sp_step1));
         Button open = button(R.string.sp_open_dashboard);
         open.setOnClickListener(v -> open(SPOTIFY_DASHBOARD));
         body.addView(open, buttonParams());
 
-        // Step 2
         body.addView(stepTitle(2, R.string.sp_step2));
         body.addView(fieldLabel(R.string.sp_app_name));
         body.addView(copyRow(getString(R.string.app_name)));
@@ -191,48 +232,20 @@ public class MainActivity extends Activity {
         save.setPadding(0, px(8), 0, 0);
         body.addView(save);
 
-        // Step 3
         body.addView(stepTitle(3, R.string.sp_step3));
-
-        // Step 4
-        body.addView(stepTitle(4, R.string.sp_step4));
-        EditText id = new EditText(this);
-        id.setHint(R.string.client_id);
-        id.setSingleLine(true);
-        id.setText(prefs.spotifyId());
-        body.addView(pasteRow(id));
-        EditText secret = new EditText(this);
-        secret.setHint(R.string.client_secret);
-        secret.setSingleLine(true);
-        secret.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        secret.setText(prefs.spotifySecret());
-        body.addView(pasteRow(secret));
-        Button test = button(R.string.save_test);
-        test.setOnClickListener(v -> saveSpotify(id.getText().toString(), secret.getText().toString()));
-        body.addView(test, buttonParams());
-        TextView privacy = text(getString(R.string.sp_privacy), 13, false);
-        privacy.setAlpha(0.7f);
-        body.addView(privacy);
-
-        spotifyBadge = new TextView(this);
-        updateSpotifyBadge();
-        LinearLayout c = card();
-        c.addView(expander(getString(R.string.spotify_title), spotifyBadge, body, false));
-        col.addView(c, matchWrap(px(16)));
+        keyFields(body, prefs.spotifyId(), prefs.spotifySecret(), R.string.sp_privacy, (id, secret) -> {
+            prefs.setSpotify(id, secret);
+            onSaved.run();
+            testKey(id, secret, true);
+        });
+        return body;
     }
 
-    private void tidal() {
+    private View tidalPanel(Runnable onSaved) {
         LinearLayout body = vcol();
-
-        LinearLayout compare = hrow();
-        compare.addView(compareBox(R.string.sp_without_title, R.string.td_without_body, false), weight());
-        View gap = new View(this);
-        compare.addView(gap, new LinearLayout.LayoutParams(px(10), 1));
-        compare.addView(compareBox(R.string.sp_with_title, R.string.sp_with_body, true), weight());
-        body.addView(compare, matchWrap(px(4)));
+        body.setPadding(px(4), 0, 0, px(14));
         TextView needs = text(getString(R.string.td_needs), 14, false);
         needs.setAlpha(0.8f);
-        needs.setPadding(0, px(10), 0, 0);
         body.addView(needs);
 
         body.addView(stepTitle(1, R.string.td_step1));
@@ -246,31 +259,38 @@ public class MainActivity extends Activity {
         body.addView(copyRow(SPOTIFY_REDIRECT));
 
         body.addView(stepTitle(3, R.string.td_step3));
+        keyFields(body, prefs.tidalId(), prefs.tidalSecret(), R.string.td_privacy, (id, secret) -> {
+            prefs.setTidal(id, secret);
+            onSaved.run();
+            testKey(id, secret, false);
+        });
+        return body;
+    }
 
+    private interface KeySaver {
+        void save(String id, String secret);
+    }
+
+    /** Step 4: the two fields with Paste buttons, then Save and test. */
+    private void keyFields(LinearLayout body, String idValue, String secretValue, int privacyRes, KeySaver saver) {
         body.addView(stepTitle(4, R.string.sp_step4));
         EditText id = new EditText(this);
         id.setHint(R.string.client_id);
         id.setSingleLine(true);
-        id.setText(prefs.tidalId());
+        id.setText(idValue);
         body.addView(pasteRow(id));
         EditText secret = new EditText(this);
         secret.setHint(R.string.client_secret);
         secret.setSingleLine(true);
         secret.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        secret.setText(prefs.tidalSecret());
+        secret.setText(secretValue);
         body.addView(pasteRow(secret));
         Button test = button(R.string.save_test);
-        test.setOnClickListener(v -> saveTidal(id.getText().toString(), secret.getText().toString()));
+        test.setOnClickListener(v -> saver.save(id.getText().toString().trim(), secret.getText().toString().trim()));
         body.addView(test, buttonParams());
-        TextView privacy = text(getString(R.string.td_privacy), 13, false);
+        TextView privacy = text(getString(privacyRes), 13, false);
         privacy.setAlpha(0.7f);
         body.addView(privacy);
-
-        tidalBadge = new TextView(this);
-        updateTidalBadge();
-        LinearLayout c = card();
-        c.addView(expander(getString(R.string.tidal_title), tidalBadge, body, false));
-        col.addView(c, matchWrap(px(12)));
     }
 
     private void pasteSection() {
@@ -317,56 +337,24 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ actions
 
-    private void saveSpotify(String id, String secret) {
-        prefs.setSpotify(id, secret);
-        updateSpotifyBadge();
-        if (id.trim().isEmpty() && secret.trim().isEmpty()) {
-            Toast.makeText(this, R.string.spotify_cleared, Toast.LENGTH_SHORT).show();
+    private void testKey(String id, String secret, boolean spotify) {
+        if (id.isEmpty() && secret.isEmpty()) {
+            Toast.makeText(this, spotify ? R.string.spotify_cleared : R.string.tidal_cleared, Toast.LENGTH_SHORT).show();
             return;
         }
         Handler h = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             String msg;
             try {
-                Music.testSpotifyKey(id, secret);
-                msg = getString(R.string.spotify_ok);
+                if (spotify) Music.testSpotifyKey(id, secret);
+                else Music.testTidalKey(id, secret);
+                msg = getString(spotify ? R.string.spotify_ok : R.string.tidal_ok);
             } catch (Exception e) {
                 msg = getString(R.string.spotify_bad, e.getMessage());
             }
             String m = msg;
             h.post(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
         }).start();
-    }
-
-    private void saveTidal(String id, String secret) {
-        prefs.setTidal(id, secret);
-        updateTidalBadge();
-        if (id.trim().isEmpty() && secret.trim().isEmpty()) {
-            Toast.makeText(this, R.string.tidal_cleared, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Handler h = new Handler(Looper.getMainLooper());
-        new Thread(() -> {
-            String msg;
-            try {
-                Music.testTidalKey(id, secret);
-                msg = getString(R.string.tidal_ok);
-            } catch (Exception e) {
-                msg = getString(R.string.spotify_bad, e.getMessage());
-            }
-            String m = msg;
-            h.post(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
-        }).start();
-    }
-
-    private void updateTidalBadge() {
-        boolean on = prefs.hasTidalKey();
-        pill(tidalBadge, getString(on ? R.string.badge_on : R.string.badge_off), on ? GOOD : 0xFF8A8494);
-    }
-
-    private void updateSpotifyBadge() {
-        boolean on = prefs.hasSpotifyKey();
-        pill(spotifyBadge, getString(on ? R.string.badge_on : R.string.badge_off), on ? GOOD : 0xFF8A8494);
     }
 
     private String clipboardText() {
@@ -447,34 +435,6 @@ public class MainActivity extends Activity {
         t.setPadding(px(10), 0, 0, 0);
         row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         col.addView(row, matchWrap(px(12)));
-    }
-
-    private View getRow(String emoji, int title, int apps) {
-        LinearLayout row = hrow();
-        row.setPadding(0, px(6), 0, px(6));
-        TextView e = text(emoji, 20, false);
-        row.addView(e, new LinearLayout.LayoutParams(px(36), ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout t = vcol();
-        t.addView(text(getString(title), 16, true));
-        TextView a = text(getString(apps), 14, false);
-        a.setAlpha(0.8f);
-        t.addView(a);
-        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        return row;
-    }
-
-    private View compareBox(int title, int body, boolean good) {
-        LinearLayout box = vcol();
-        box.setPadding(px(12), px(10), px(12), px(12));
-        int base = good ? GOOD : 0xFF8A8494;
-        box.setBackground(rounded((base & 0x00FFFFFF) | 0x2E000000, 14));
-        TextView t = text(getString(title), 15, true);
-        if (good) t.setTextColor(night ? 0xFF6FD99A : GOOD);
-        box.addView(t);
-        TextView b = text(getString(body), 14, false);
-        b.setPadding(0, px(4), 0, 0);
-        box.addView(b);
-        return box;
     }
 
     private View stepTitle(int n, int res) {
@@ -572,6 +532,24 @@ public class MainActivity extends Activity {
         t.setTextColor(0xFFFFFFFF);
         t.setPadding(px(10), px(3), px(10), px(3));
         t.setBackground(rounded(color, 12));
+    }
+
+    /** An outlined pill button: no underlined links in the app. */
+    private void outlinedPill(TextView t, String label, int color) {
+        t.setText(label);
+        t.setTextSize(14);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMinHeight(px(36));
+        t.setPadding(px(14), px(4), px(14), px(4));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(px(18));
+        g.setColor(0x00000000);
+        g.setStroke(px(2) / 2 + 1, color);
+        t.setBackground(g);
+        t.setClickable(true);
+        t.setFocusable(true);
     }
 
     private void limitWidth(int width) {
