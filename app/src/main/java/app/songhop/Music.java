@@ -454,7 +454,31 @@ public final class Music {
             if (m.find() && m.group(2) != null) {
                 it.title = m.group(2).replace('-', ' ').trim();
                 it.artist = "";
+                splitSlug(it);
             }
+        }
+    }
+
+    /** "after hours the weeknd" -> title "After Hours", artist "The Weeknd", using iTunes Search. */
+    private static void splitSlug(Item it) {
+        try {
+            String url = "https://itunes.apple.com/search?term=" + Http.enc(it.title) + "&limit=10&entity="
+                    + (it.album ? "album" : "song");
+            JSONArray res = json(Http.get(url)).optJSONArray("results");
+            if (res == null) return;
+            String want = norm(it.title);
+            for (int i = 0; i < res.length(); i++) {
+                JSONObject x = res.optJSONObject(i);
+                if (x == null) continue;
+                String name = x.optString(it.album ? "collectionName" : "trackName", "");
+                String artist = x.optString("artistName", "");
+                if (similarity(want, norm(name + " " + artist)) > 0.9) {
+                    it.title = name;
+                    it.artist = artist;
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
         }
     }
 

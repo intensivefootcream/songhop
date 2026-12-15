@@ -336,8 +336,20 @@ async function readQobuz(http, it) {
   if (/^\s*$|^qobuz(\s|:|$)/i.test(it.title || "")) it.title = "";
   if (!it.title) {
     const m = it.sourceUrl.match(P.qobuz);
-    if (m && m[2]) { it.title = m[2].replace(/-/g, " ").trim(); it.artist = ""; }
+    if (m && m[2]) { it.title = m[2].replace(/-/g, " ").trim(); it.artist = ""; await splitSlug(http, it); }
   }
+}
+
+// "after hours the weeknd" -> title "After Hours", artist "The Weeknd", using iTunes Search.
+async function splitSlug(http, it) {
+  try {
+    const j = JSON.parse((await http.get(`https://itunes.apple.com/search?term=${encodeURIComponent(it.title)}&limit=10&entity=${it.album ? "album" : "song"}`)).body);
+    const want = norm(it.title);
+    for (const x of j.results || []) {
+      const name = (it.album ? x.collectionName : x.trackName) || "";
+      if (similarity(want, norm(name + " " + (x.artistName || ""))) > 0.9) { it.title = name; it.artist = x.artistName || ""; return; }
+    }
+  } catch (e) { /* keep the words from the link */ }
 }
 
 function readGenericPage(it, html) {
