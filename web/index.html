@@ -101,19 +101,21 @@ footer a{color:inherit}
     </div>
 
     <details id="iphoneSetup">
-      <summary>📱 Set up on iPhone · 1 minute</summary>
+      <summary>📱 Set up on iPhone · 1 tap</summary>
       <div class="in">
         <div id="sharedShortcut" hidden>
           <a class="btn primary" id="shortcutLink" href="#">➕ Add the SongHop Shortcut</a>
           <p class="muted center" style="margin-top:8px">Then share any song → <b>SongHop</b>.</p>
-          <p class="lbl center" style="margin-top:14px">Or make it yourself:</p>
+          <button class="btn" id="showManual" style="margin-top:12px">Or make it yourself</button>
         </div>
+        <div id="manual">
         <div class="st"><span class="num">1</span><span>Open <b>Shortcuts</b> → <b>＋</b> → name it <b>SongHop</b></span></div>
         <div class="st"><span class="num">2</span><span>Add action <b>Open URLs</b>. Paste this, then tap <b>Shortcut Input</b> right after it:</span></div>
         <div class="copy"><code id="shortcutUrl"></code><button class="btn" data-copy="shortcutUrl">Copy</button></div>
         <div class="shot"><span class="ic">🔗</span><span>Open <code id="shortcutUrl2"></code><b style="color:var(--accent)">Shortcut Input</b></span></div>
         <div class="st"><span class="num">3</span><span>Tap <b>ⓘ</b> → turn on <b>Show in Share Sheet</b> → Done</span></div>
         <p class="muted">Now share a song from Apple Music or Spotify and tap <b>SongHop</b>.</p>
+        </div>
       </div>
     </details>
 
@@ -217,7 +219,7 @@ footer a{color:inherit}
 <script>
 "use strict";
 // iCloud link of the ready-made Shortcut, once one is shared (leave empty to hide the button).
-const SHORTCUT_LINK = "";
+const SHORTCUT_LINK = "https://www.icloud.com/shortcuts/e335468914354fa9945622f60c9eb502";
 const PAGE = location.origin + location.pathname;
 
 const COLORS = { spotify: "#1DB954", apple: "#FA2D48", ytmusic: "#FF0000", youtube: "#FF3D3D", deezer: "#A238FF",
@@ -393,7 +395,12 @@ document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copyTe
 // Shortcut setup text
 $("shortcutUrl").textContent = PAGE + "#";
 $("shortcutUrl2").textContent = PAGE + "#";
-if (SHORTCUT_LINK) { $("sharedShortcut").hidden = false; $("shortcutLink").href = SHORTCUT_LINK; }
+if (SHORTCUT_LINK) {
+  $("sharedShortcut").hidden = false;
+  $("shortcutLink").href = SHORTCUT_LINK;
+  $("manual").hidden = true;
+  $("showManual").onclick = () => { $("manual").hidden = false; $("showManual").hidden = true; };
+}
 if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) $("iphoneSetup").open = true;
 
 // Spotify key

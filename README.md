@@ -56,7 +56,7 @@ Matching uses the title, the main artist, the song length and, where Deezer know
 | Platform | How | Link | Status |
 |---|---|---|---|
 | **Android 10+** (phones, tablets, Samsung DeX) | Install the APK | [Latest release](../../releases/latest) | ✅ Working build, live-tested in CI |
-| **iPhone / iPad** | A 1-action Shortcut that opens the SongHop page | [Set up (1 minute)](#iphone-and-ipad) | ✅ Page tested in a browser at phone and tablet sizes · 🟡 Shortcut not yet tried on a real iPhone |
+| **iPhone / iPad** | A 1-action Shortcut that opens the SongHop page | [➕ Add Shortcut](https://www.icloud.com/shortcuts/e335468914354fa9945622f60c9eb502) | ✅ Page tested in a browser at phone and tablet sizes · 🟡 Shortcut made on a real iPhone; full flow not yet confirmed |
 | **Any browser** (computer, any phone) | Open the page and paste a link | [https://intensivefootcream.github.io/songhop/](https://intensivefootcream.github.io/songhop/) | ✅ Same page |
 
 ## Previews
@@ -91,6 +91,11 @@ Why not exact everywhere? Those services only hand out song links through develo
 
 ### iPhone and iPad
 
+**One tap:** on your iPhone, open **[➕ Add the SongHop Shortcut](https://www.icloud.com/shortcuts/e335468914354fa9945622f60c9eb502)** → **Add Shortcut**.
+Then share a song from Apple Music or Spotify → **SongHop** → tap your friend's app → **Share**.
+
+<details><summary>Or make it yourself (1 minute)</summary>
+
 <img src="docs/images/iphone-setup.png" alt="iPhone setup in 3 steps" width="100%">
 
 1. Open **Shortcuts** → **＋** → name it **SongHop**.
@@ -103,6 +108,8 @@ Why not exact everywhere? Those services only hand out song links through develo
 Now share a song from Apple Music or Spotify → **SongHop**. The SongHop page opens: tap your friend's app, then **Share**.
 
 <sub>The picture is an illustration of the Shortcuts app, not a screenshot.</sub>
+
+</details>
 
 ## Permissions
 
